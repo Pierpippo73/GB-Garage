@@ -2,7 +2,7 @@
 <extension version="4" type="plugin" group="system" method="upgrade">
   <name>PLG_SYSTEM_SOURCERER</name>
   <description>PLG_SYSTEM_SOURCERER_DESC</description>
-  <version>18.0.0</version>
+  <version>18.1.0</version>
   <creationDate>November 2026</creationDate>
   <author>Regular Labs (Peter van Westen)</author>
   <authorEmail>info@regularlabs.com</authorEmail>
@@ -217,6 +217,10 @@
         </field>
         <field name="php_components_whitelist" type="Components" default="" multiple="true" admin="false" label="RL_WHITELIST" description="RL_COMPONENT_WHITELIST_DESC" showon="php_components_trust_default:0"/>
         <field name="php_components_blacklist" type="Components" default="" multiple="true" admin="false" label="RL_BLACKLIST" description="RL_COMPONENT_BLACKLIST_DESC" showon="php_components_trust_default:1"/>
+        <field name="php_components_yootheme_templates" type="Radio" default="0" class="btn-group rl-btn-group btn-group-md btn-group-yesno" label="SRC_TRUST_YOOTHEME_TEMPLATES" description="SRC_TRUST_YOOTHEME_TEMPLATES_DESC">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
         <field name="@trust_end_php_components" type="ShowOn"/>
         <field name="@end_php_components" type="Block" end="1"/>
         <field name="@block_php_other" type="Block" start="1" label="RL_OTHER_AREAS" description="RL_POLICY_OTHER_AREAS_DESC"/>

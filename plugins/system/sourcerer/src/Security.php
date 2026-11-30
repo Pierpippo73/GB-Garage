@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.0.0
+ * @version         18.1.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -19,6 +19,12 @@ use RegularLabs\Library\User as RL_User;
 
 class Security
 {
+    public static function allowsYoothemeTemplatePhp(): bool
+    {
+        return (bool) Params::get('php_components_yootheme_templates', '0')
+            && self::getMode('php', 'components') === 2;
+    }
+
     public static function getForArea(string $area): object
     {
         return self::getForUntrustedArea($area);

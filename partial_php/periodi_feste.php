@@ -1,20 +1,9 @@
-<?php session_start();?>
-<!DOCTYPE html>
-<html lang="it">
-<head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Variabili periodi e feste per output di controllo</title>
-</head>
-
-<body>
-
 <?php
 //Questo file determina delle variabili che nel file di gestione dei servizi aiuta ad avere un output di controllo sulle date impostate e relativi orari in vigore.
 //è incluso quindi nell'articolo "gestione_servizi".
 
-$periodi_db = $_SESSION['periodi'];
-$data_servizio = $_SESSION['data'];
+$periodi_db = $_SESSION['periodi'] ?? [];
+$data_servizio = $_SESSION['data'] ?? null;
 //echo $data_servizio ."<br>";
 
 

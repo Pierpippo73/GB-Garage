@@ -1,6 +1,6 @@
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -22,7 +22,7 @@
                     return;
                 }
 
-                const label = control_group.querySelector('label');
+                const label = this.findFieldLabel(description, control_group);
 
                 if ( ! label) {
                     return;
@@ -32,6 +32,12 @@
 
                 this.create(label, controls, description);
             });
+        },
+
+        findFieldLabel: function(description, control_group) {
+            const label = document.getElementById(description.id.replace(/-desc$/, '-lbl'));
+
+            return label && label.closest('.control-group') === control_group ? label : null;
         },
 
         createFromClasses: function() {
@@ -167,7 +173,7 @@
                 }
 
                 const control_group = description.closest('.control-group');
-                const label         = control_group ? control_group.querySelector('label') : null;
+                const label         = control_group ? this.findFieldLabel(description, control_group) : null;
                 const button        = label ? label.querySelector('.rl-admin-popover-button') : null;
 
                 if ( ! label || ! button) {

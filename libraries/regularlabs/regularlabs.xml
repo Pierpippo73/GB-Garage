@@ -2,7 +2,7 @@
 <extension version="4.0" type="library" method="upgrade">
   <name>Regular Labs Library</name>
   <description>Regular Labs Library - used by Regular Labs extensions</description>
-  <version>26.11.17024</version>
+  <version>26.11.23926</version>
   <creationDate>November 2026</creationDate>
   <author>Regular Labs (Peter van Westen)</author>
   <authorEmail>info@regularlabs.com</authorEmail>

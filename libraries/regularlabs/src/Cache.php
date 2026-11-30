@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -29,7 +29,7 @@ class Cache
     private bool $force_caching = \true;
     private string $group;
     private string $id;
-    private int $time_to_life_in_minutes = 0;
+    private int|float $time_to_life_in_minutes = 0;
     private bool $use_files = \false;
     public function __construct(mixed $id = null, string $group = 'regularlabs', int $class_offset = 0)
     {
@@ -104,7 +104,9 @@ class Cache
     public function setTimeToLife(string|int $time_to_life_in_minutes = 0, bool $force_caching = \true): self
     {
         if (is_string($time_to_life_in_minutes)) {
-            $time_to_life_in_minutes = round(strtotime($time_to_life_in_minutes) - time()) / 60;
+            $now = time();
+            $expiration = strtotime($time_to_life_in_minutes, $now);
+            $time_to_life_in_minutes = $expiration === \false ? 0 : ($expiration - $now) / 60;
         }
         $this->use_files = \true;
         $this->time_to_life_in_minutes = $time_to_life_in_minutes;

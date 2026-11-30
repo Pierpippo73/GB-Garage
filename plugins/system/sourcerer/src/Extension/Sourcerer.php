@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.0.0
+ * @version         18.1.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -21,12 +21,14 @@ use RegularLabs\Library\Protect as RL_Protect;
 use RegularLabs\Plugin\System\Sourcerer\Area;
 use RegularLabs\Plugin\System\Sourcerer\ArticleSource;
 use RegularLabs\Plugin\System\Sourcerer\Clean;
+use RegularLabs\Plugin\System\Sourcerer\Integration\Yootheme;
 use RegularLabs\Plugin\System\Sourcerer\Modules;
 use RegularLabs\Plugin\System\Sourcerer\Params;
 use RegularLabs\Plugin\System\Sourcerer\Protect;
 use RegularLabs\Plugin\System\Sourcerer\Replace;
 use RegularLabs\Plugin\System\Sourcerer\RequestInput;
 use RegularLabs\Plugin\System\Sourcerer\Security;
+use YOOtheme\Builder as YoothemeBuilder;
 
 defined('_JEXEC') or die;
 
@@ -43,7 +45,8 @@ final class Sourcerer extends RL_SystemPlugin
     public    $_lang_prefix         = 'SRC';
     protected $_finalize_final_html = true;
     protected $_index_as_guest      = true;
-    private bool $component_dispatch_complete = false;
+    private bool $component_dispatch_complete   = false;
+    private bool $yootheme_transform_registered = false;
 
     public function init(): void
     {
@@ -60,6 +63,11 @@ final class Sourcerer extends RL_SystemPlugin
         $this->getDispatcher()->addListener(
             'onContentPrepare',
             [$this, 'protectTrustedArticleContent'],
+            self::TRUSTED_SOURCE_EVENT_PRIORITY
+        );
+        $this->getDispatcher()->addListener(
+            'onLoadTemplate',
+            $this->registerYoothemeBuilderTransform(...),
             self::TRUSTED_SOURCE_EVENT_PRIORITY
         );
     }
@@ -127,14 +135,18 @@ final class Sourcerer extends RL_SystemPlugin
         $article   = $arguments['subject'] ?? $arguments[1] ?? null;
         $context   = (string) ($arguments['context'] ?? $arguments[0] ?? '');
 
-        if (is_object($article))
+        if ( ! is_object($article))
         {
-            ArticleSource::protect(
-                $article,
-                ! RL_Document::isCategoryList($context),
-                (bool) Params::get()->enable_in_head
-            );
+            return;
         }
+
+        ArticleSource::protect(
+            $article,
+            ! RL_Document::isCategoryList($context),
+            (bool) Params::get()->enable_in_head
+        );
+
+        $this->registerYoothemeArticleTransform($context, $article);
     }
 
     public function onRegularLabsSourcererPrepareUserData(mixed $event): void
@@ -410,6 +422,9 @@ final class Sourcerer extends RL_SystemPlugin
             ? Security::getForArticle($article)
             : Security::getForUntrustedArea($area);
         $security->verify_article_source = $area === 'articles';
+        $security->allow_saved_yootheme_template_php = $context === 'text'
+            && $area === 'components'
+            && Security::allowsYoothemeTemplatePhp();
         $diagnostics = $this->getContentDiagnostics($context);
 
         self::replaceArticleField($article, 'description', $area, $remove, $security, $diagnostics);
@@ -452,5 +467,32 @@ final class Sourcerer extends RL_SystemPlugin
 
         self::replaceArticleField($article, 'introtext', $area, $remove, $security, $diagnostics);
         self::replaceArticleField($article, 'fulltext', $area, $remove, $security, $diagnostics);
+    }
+
+    private function registerYoothemeArticleTransform(string $context, object $article): void
+    {
+        if ($context !== 'com_content.article'
+            || ! is_string($article->fulltext ?? null)
+            || ! str_starts_with($article->fulltext, '<!--'))
+        {
+            return;
+        }
+
+        $this->registerYoothemeBuilderTransform();
+    }
+
+    private function registerYoothemeBuilderTransform(): void
+    {
+        if ($this->yootheme_transform_registered
+            || ! $this->passChecks()
+            || ! function_exists('YOOtheme\\app')
+            || ! method_exists(YoothemeBuilder::class, 'addTransform'))
+        {
+            return;
+        }
+
+        $builder = \YOOtheme\app(YoothemeBuilder::class);
+        $builder->addTransform('preload', [Yootheme::class, 'protectLayout'], 0);
+        $this->yootheme_transform_registered = true;
     }
 }

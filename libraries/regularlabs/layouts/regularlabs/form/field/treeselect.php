@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com

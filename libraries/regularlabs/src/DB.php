@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -61,7 +61,7 @@ class DB
     {
         $string = "\n" . (string) $query;
         $string = str_replace('#__', self::get()->getPrefix(), $string);
-        $bounded = $query->getBounded();
+        $bounded = $query instanceof JQueryInterface ? $query->getBounded() : [];
         foreach ($bounded as $key => $obj) {
             $string = str_replace($key, self::quote($obj->value, \false), $string);
         }

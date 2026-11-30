@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -12,6 +12,7 @@
 namespace RegularLabs\Library;
 
 defined('_JEXEC') or die;
+use Joomla\CMS\Application\CMSApplicationInterface as JCMSApplicationInterface;
 use Joomla\CMS\Document\Document as JDocument;
 use Joomla\CMS\HTML\HTMLHelper as JHtml;
 use Joomla\CMS\Language\Text as JText;
@@ -58,7 +59,7 @@ class Document
     public static function getBody(): ?string
     {
         $application = \RegularLabs\Library\Application::get();
-        if (!method_exists($application, 'getBody')) {
+        if (!method_exists($application, 'getBody') || self::isBinaryResponse($application)) {
             return null;
         }
         $body = $application->getBody();
@@ -87,6 +88,23 @@ class Document
     {
         $doc = self::get();
         return !is_null($doc) && method_exists($doc, 'getToolbar') ? $doc->getToolbar() : JToolbar::getInstance();
+    }
+    public static function getType(): ?string
+    {
+        if (self::isBinaryResponse(\RegularLabs\Library\Application::get())) {
+            return 'binary';
+        }
+        $type = self::get()?->getType();
+        if ($type === null) {
+            return null;
+        }
+        $format = \RegularLabs\Library\Input::getWord('format');
+        return match (\true) {
+            $type === 'feed', in_array($format, ['feed', 'xml'], \true), in_array(\RegularLabs\Library\Input::getWord('type'), ['rss', 'atom'], \true) => 'feed',
+            $type === 'pdf', $format === 'pdf', \RegularLabs\Library\Input::getWord('cAction') === 'pdf' => 'pdf',
+            $format === 'json' => 'json',
+            default => $type,
+        };
     }
     public static function isAdmin(bool $exclude_login = \false): bool
     {
@@ -127,6 +145,14 @@ class Document
         // Return true if it IS a list layout
         return $cache->set(\true);
     }
+    public static function isAjax(): bool
+    {
+        return self::getType() === 'ajax';
+    }
+    public static function isBinary(): bool
+    {
+        return self::getType() === 'binary';
+    }
     public static function isCli(): bool
     {
         return \RegularLabs\Library\Application::isCli();
@@ -139,6 +165,10 @@ class Document
             return $cache->get();
         }
         return $cache->set(\RegularLabs\Library\Application::isClient($identifier));
+    }
+    public static function isContentPage(): bool
+    {
+        return in_array(self::getType(), ['html', 'feed', 'pdf', 'xml', 'ajax', 'json', 'raw'], \true);
     }
     public static function isCurl(): bool
     {
@@ -180,21 +210,11 @@ class Document
     }
     public static function isFeed(): bool
     {
-        $cache = new \RegularLabs\Library\Cache('document.is_feed');
-        if ($cache->exists()) {
-            return $cache->get();
-        }
-        $is_feed = self::get() && ((self::get()->getType() ?? null) == 'feed' || in_array(\RegularLabs\Library\Input::getWord('format'), ['feed', 'xml'], \true) || in_array(\RegularLabs\Library\Input::getWord('type'), ['rss', 'atom'], \true));
-        return $cache->set($is_feed);
+        return self::getType() === 'feed';
     }
     public static function isHtml(): bool
     {
-        $cache = new \RegularLabs\Library\Cache('document.is_html');
-        if ($cache->exists()) {
-            return $cache->get();
-        }
-        $is_html = self::get() ? self::get()->getType() == 'html' : \false;
-        return $cache->set($is_html);
+        return self::getType() === 'html';
     }
     public static function isHttps(): bool
     {
@@ -207,12 +227,7 @@ class Document
     }
     public static function isJSON(): bool
     {
-        $cache = new \RegularLabs\Library\Cache('document.is_json');
-        if ($cache->exists()) {
-            return $cache->get();
-        }
-        $is_json = \RegularLabs\Library\RequestContext::fromInput()->isFormat('json');
-        return $cache->set($is_json);
+        return self::getType() === 'json';
     }
     /**
      * Check if the current setup matches the given main version number
@@ -231,16 +246,19 @@ class Document
     }
     public static function isPDF(): bool
     {
-        $cache = new \RegularLabs\Library\Cache('document.is_pdf');
-        if ($cache->exists()) {
-            return $cache->get();
-        }
-        $is_pdf = self::get() && ((self::get()->getType() ?? null) == 'pdf' || \RegularLabs\Library\Input::getWord('format') == 'pdf' || \RegularLabs\Library\Input::getWord('cAction') == 'pdf');
-        return $cache->set($is_pdf);
+        return self::getType() === 'pdf';
+    }
+    public static function isRaw(): bool
+    {
+        return self::getType() === 'raw';
     }
     public static function isSite(): bool
     {
         return \RegularLabs\Library\Application::isSite();
+    }
+    public static function isXML(): bool
+    {
+        return self::getType() === 'xml';
     }
     public static function loadAdminDescriptionsAssets(): void
     {
@@ -400,5 +418,20 @@ class Document
     public static function useStyle(string $name): void
     {
         self::getAssetManager()->useStyle($name);
+    }
+    private static function isBinaryResponse(JCMSApplicationInterface $application): bool
+    {
+        if (!method_exists($application, 'getResponse')) {
+            return \false;
+        }
+        $response = $application->getResponse();
+        // Casting a callback stream to a string can send its output before Joomla sends the headers.
+        if (!$response->getBody()->isSeekable()) {
+            return \true;
+        }
+        [$media_type] = explode(';', $response->getHeaderLine('Content-Type'), 2);
+        $media_type = strtolower(trim($media_type));
+        [$type] = explode('/', $media_type, 2);
+        return in_array($type, ['image', 'audio', 'video', 'font'], \true) || in_array($media_type, ['application/octet-stream', 'application/pdf', 'application/zip', 'application/gzip'], \true);
     }
 }

@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -88,8 +88,9 @@ class ArrayHelper
     }
     /**
      * Run a method over all values inside the array or object
+     * Null values are passed through to the method unless $skip_null_values is true.
      */
-    public static function applyMethodToValues(array $attributes, string $class = '', string $method = '', int $array_number_in_attributes = 0): array|object|null
+    public static function applyMethodToValues(array $attributes, string $class = '', string $method = '', int $array_number_in_attributes = 0, bool $skip_null_values = \false): array|object|null
     {
         $array = $attributes[$array_number_in_attributes];
         if (!is_array($array) && !is_object($array)) {
@@ -102,7 +103,7 @@ class ArrayHelper
         }
         $as_object = is_object($array);
         foreach ($array as &$value) {
-            if (!is_string($value) && !is_null($value)) {
+            if (!is_string($value) && ($skip_null_values || !is_null($value))) {
                 continue;
             }
             $value_attributes = array_values($attributes);
@@ -127,7 +128,7 @@ class ArrayHelper
     public static function clean(?array $array): array
     {
         if (!is_array($array)) {
-            return $array;
+            return [];
         }
         $array = self::trim($array);
         $array = self::unique($array);
@@ -411,7 +412,7 @@ class ArrayHelper
     public static function unique(?array $array): array
     {
         if (!is_array($array)) {
-            return $array;
+            return [];
         }
         $values = [];
         foreach ($array as $key => $value) {

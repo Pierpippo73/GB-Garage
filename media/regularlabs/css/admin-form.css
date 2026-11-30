@@ -1,7 +1,7 @@
 @charset "UTF-8";
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -57,6 +57,22 @@ html:has(> body.rl-popup) {
 }
 .rl-flex > * {
   flex: 1;
+}
+
+.rl-flex:has(> input[type=range][data-for]) {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.rl-flex:has(> input[type=range][data-for]) > * {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+.rl-flex:has(> input[type=range][data-for]) > span {
+  margin: 0;
+}
+.rl-flex:has(> input[type=range][data-for]) > input[type=range] {
+  max-inline-size: min(100%, 16rem);
 }
 
 .rl-mr-1 {
@@ -458,6 +474,10 @@ html:has(> body.rl-popup) {
 .rl-lazy-select .choices__list--multiple .choices__item[data-item] {
   display: inline-flex;
   align-items: center;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 .rl-lazy-select .rl-list-search {
   position: relative;

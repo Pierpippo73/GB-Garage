@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.0.0
+ * @version         18.1.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -589,7 +589,15 @@ class Replace
         $verify_article_source = $article !== null && ($security->verify_article_source ?? false);
         $authored              = ArticleSource::consumeUserData($content, $match['data'])
             ?? ( ! $verify_article_source || ArticleSource::consume($content, $match['data'], $article));
-        $content               = trim($content);
+
+        if (($security->allow_saved_yootheme_template_php ?? false)
+            && ArticleSource::consumeYoothemeTemplate($content, $match['data']))
+        {
+            $security = clone $security;
+            $security->pass_php = true;
+        }
+
+        $content = trim($content);
 
         $data->raw ??= false;
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.0.0
+ * @version         18.1.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -24,10 +24,17 @@ final class ArticleSource
 {
     private const MARKER           = '___SRC_ARTICLE_';
     private const USER_DATA_MARKER = '___SRC_USER_DATA_';
+    private const YOOTHEME_MARKER  = '___SRC_YOOTHEME_';
+    private const MARKERS          = [self::MARKER, self::USER_DATA_MARKER, self::YOOTHEME_MARKER];
     private const OPEN_SUFFIX      = '_OPEN___';
     private const CLOSE_SUFFIX     = '_CLOSE___';
     private const TOKEN_BYTES      = 16;
     private const TOKEN_PATTERN    = '[a-f0-9]{' . (self::TOKEN_BYTES * 2) . '}';
+
+    private const TEMPLATE_LAYOUT_CONTENT_FIELDS = [
+        'html' => 'content',
+        'text' => 'content',
+    ];
 
     private static array    $saved_articles = [];
     private static array    $templates      = [];
@@ -36,16 +43,21 @@ final class ArticleSource
 
     public static function clean(string $content): string
     {
-        if ( ! str_contains($content, self::MARKER) && ! str_contains($content, self::USER_DATA_MARKER))
+        foreach (self::MARKERS as $marker)
         {
-            return $content;
+            if ( ! str_contains($content, $marker))
+            {
+                continue;
+            }
+
+            $pattern = RL_RegEx::quote(self::MARKERS)
+                . self::TOKEN_PATTERN
+                . RL_RegEx::quote([self::OPEN_SUFFIX, self::CLOSE_SUFFIX]);
+
+            return RL_RegEx::replace($pattern, '', $content);
         }
 
-        $pattern = RL_RegEx::quote([self::MARKER, self::USER_DATA_MARKER])
-            . self::TOKEN_PATTERN
-            . RL_RegEx::quote([self::OPEN_SUFFIX, self::CLOSE_SUFFIX]);
-
-        return RL_RegEx::replace($pattern, '', $content);
+        return $content;
     }
 
     public static function consume(string &$content, string $attributes, object $article): bool
@@ -61,13 +73,17 @@ final class ArticleSource
 
         [$token, $body] = $block;
         $markers        = self::$markers[$article] ?? [];
+        $marker         = $markers[$token] ?? null;
+        $identity       = [(int) ($article->id ?? 0), self::getEditor($article), $attributes];
 
-        if (($markers[$token] ?? null) === [(int) ($article->id ?? 0), self::getEditor($article), $attributes])
+        // The Builder can render the same saved value for multiple dynamic items.
+        if ($marker === $identity)
         {
             unset($markers[$token]);
             self::$markers[$article] = $markers;
         }
-        elseif ((self::$templates[$token] ?? null) !== [$attributes, $body])
+        elseif ($marker !== [...$identity, $body]
+            && (self::$templates[$token] ?? null) !== [self::MARKER, $attributes, $body])
         {
             $content = self::clean($content);
 
@@ -99,6 +115,20 @@ final class ArticleSource
         [$stored_attributes, $body, $id] = self::$user_data[$token] ?? ['', '', 0];
 
         return $attributes === $stored_attributes && $content === $body && Security::userDataOwnerIsTrusted($id);
+    }
+
+    public static function consumeYoothemeTemplate(string &$content, string $attributes): bool
+    {
+        $block = self::readMarkedBlock($content, self::YOOTHEME_MARKER);
+
+        if ($block === null)
+        {
+            return false;
+        }
+
+        [$token, $content] = $block;
+
+        return (self::$templates[$token] ?? null) === [self::YOOTHEME_MARKER, $attributes, $content];
     }
 
     public static function protect(object $article, bool $include_body, bool $include_page_title): void
@@ -144,6 +174,36 @@ final class ArticleSource
         }
     }
 
+    public static function protectBuilderLayout(object $layout, array $parameters): void
+    {
+        $article = $parameters['article'] ?? null;
+
+        if (($parameters['context'] ?? '') !== 'render'
+            || ($parameters['prefix'] ?? '') !== 'page'
+            || ($parameters['template'] ?? '') !== 'com_content.article'
+            || ! empty($parameters['path'])
+            || ! isset($article->id, $article->created_by)
+            || ($layout->type ?? '') !== 'layout')
+        {
+            return;
+        }
+
+        $saved = self::getSavedArticle((int) $article->id);
+
+        if ( ! $saved || self::getEditor($saved) !== self::getEditor($article)
+            || ! RL_RegEx::startsWith('<!--\s?(?<layout>\{[^\r\n]*\})\s?-->', $saved->fulltext, $match))
+        {
+            return;
+        }
+
+        if ( ! self::matchesSavedLayout($layout, $match['layout']))
+        {
+            return;
+        }
+
+        self::visitLayout($layout, static fn(object $node) => self::markArticleLayoutNode($node, $article));
+    }
+
     public static function protectTemplate(string $text, int $creator_id, int $modifier_id): string
     {
         if (($modifier_id ?: $creator_id) < 1 || ! RL_PluginTag::containsTags($text, Params::getTags(true)))
@@ -158,20 +218,7 @@ final class ArticleSource
             return $text;
         }
 
-        if ( ! RL_RegEx::matchAll(Params::getRegex(), $text, $matches, null, PREG_SET_ORDER | PREG_OFFSET_CAPTURE))
-        {
-            return $text;
-        }
-
-        foreach (array_reverse($matches) as $match)
-        {
-            [$content, $offset]      = $match['content'];
-            $token                   = bin2hex(random_bytes(self::TOKEN_BYTES));
-            self::$templates[$token] = [$match['data'][0], $content];
-            $text                    = self::insertMarkers($text, $token, $content, $offset);
-        }
-
-        return $text;
+        return self::markTemplateBlocks($text, self::MARKER);
     }
 
     public static function protectUserData(string $text, int $user_id, array $values): string
@@ -208,6 +255,16 @@ final class ArticleSource
         }
 
         return $text;
+    }
+
+    public static function protectYoothemeTemplateLayout(object $layout, string $saved_layout): void
+    {
+        if ( ! self::matchesSavedLayout($layout, $saved_layout))
+        {
+            return;
+        }
+
+        self::visitLayout($layout, self::markTemplateLayoutNode(...));
     }
 
     private static function getEditor(object $article): int
@@ -261,16 +318,82 @@ final class ArticleSource
             return $text;
         }
 
-        $pattern    = Params::getRegex();
-        $saved_text = self::getSavedText($saved, $field);
+        return self::markSavedBlocks(
+            $text,
+            self::getSavedText($saved, $field),
+            $article
+        );
+    }
 
-        if ( ! RL_RegEx::matchAll($pattern, $saved_text, $authored))
+    private static function markArticleLayoutNode(object $node, object $article): void
+    {
+        $props = $node->props ?? [];
+
+        foreach ((array) $props as $field => $value)
+        {
+            if (is_array($props))
+            {
+                $node->props[$field] = self::markArticleLayoutValue($value, $article);
+            }
+            elseif (is_object($props))
+            {
+                $props->{$field} = self::markArticleLayoutValue($value, $article);
+            }
+        }
+
+        foreach ((array) ($node->source->props ?? []) as $property)
+        {
+            $filters = $property->filters ?? null;
+
+            if ( ! is_object($filters))
+            {
+                continue;
+            }
+
+            foreach (['before', 'after'] as $field)
+            {
+                if (isset($filters->{$field}))
+                {
+                    $filters->{$field} = self::markArticleLayoutValue($filters->{$field}, $article);
+                }
+            }
+        }
+    }
+
+    private static function markArticleLayoutValue(mixed $value, object $article): mixed
+    {
+        if ( ! is_string($value) || ! RL_PluginTag::containsTags($value, Params::getTags(true)))
+        {
+            return $value;
+        }
+
+        return self::markSavedBlocks($value, $value, $article, require_exact_body: true);
+    }
+
+    private static function markTemplateLayoutNode(object $node): void
+    {
+        $type    = $node->type ?? null;
+        $field   = is_string($type) ? (self::TEMPLATE_LAYOUT_CONTENT_FIELDS[$type] ?? null) : null;
+        $content = $field === null ? null : ($node->props->{$field} ?? null);
+
+        if (is_string($content) && RL_PluginTag::containsTags($content, Params::getTags(true)))
+        {
+            $node->props->{$field} = self::markTemplateBlocks($content, self::YOOTHEME_MARKER);
+        }
+    }
+
+    private static function markSavedBlocks(string $text, string $saved_text, object $article, bool $require_exact_body = false): string
+    {
+        $pattern = Params::getRegex();
+
+        if ( ! RL_RegEx::matchAll($pattern, $saved_text, $authored)
+            || ! RL_RegEx::matchAll($pattern, $text, $matches, null, PREG_SET_ORDER | PREG_OFFSET_CAPTURE))
         {
             return $text;
         }
 
-        RL_RegEx::matchAll($pattern, $text, $matches, null, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
-
+        $article_id = (int) $article->id;
+        $editor_id  = self::getEditor($article);
         self::$markers ??= new WeakMap;
         $markers = self::$markers[$article] ?? [];
         $saved_block_counts = [];
@@ -292,15 +415,50 @@ final class ArticleSource
                 continue;
             }
 
-            $token = bin2hex(random_bytes(self::TOKEN_BYTES));
-            $text  = self::insertMarkers($text, $token, $content, $offset);
-            $markers[$token] = [$article_id, self::getEditor($article), $attributes];
+            $token    = bin2hex(random_bytes(self::TOKEN_BYTES));
+            $text     = self::insertMarkers($text, $token, $content, $offset);
+            $identity = [$article_id, $editor_id, $attributes];
+            $markers[$token] = $require_exact_body ? [...$identity, $content] : $identity;
             $saved_block_counts[$key]--;
         }
 
         self::$markers[$article] = $markers;
 
         return $text;
+    }
+
+    private static function markTemplateBlocks(string $text, string $prefix): string
+    {
+        if ( ! RL_RegEx::matchAll(Params::getRegex(), $text, $matches, null, PREG_SET_ORDER | PREG_OFFSET_CAPTURE))
+        {
+            return $text;
+        }
+
+        foreach (array_reverse($matches) as $match)
+        {
+            [$content, $offset]      = $match['content'];
+            $token                   = bin2hex(random_bytes(self::TOKEN_BYTES));
+            self::$templates[$token] = [$prefix, $match['data'][0], $content];
+            $text                    = self::insertMarkers($text, $token, $content, $offset, $prefix);
+        }
+
+        return $text;
+    }
+
+    private static function matchesSavedLayout(object $layout, string $saved_json): bool
+    {
+        $saved_layout = json_decode($saved_json);
+
+        if ( ! is_object($saved_layout))
+        {
+            return false;
+        }
+
+        // Match the root normalization YOOtheme applies before its preload transforms.
+        $saved_layout->type = ($saved_layout->type ?? '') ?: 'layout';
+        $saved_layout->props = (array) ($saved_layout->props ?? []);
+
+        return serialize($layout) === serialize($saved_layout);
     }
 
     private static function readMarkedBlock(string $content, string $prefix): ?array
@@ -324,5 +482,18 @@ final class ArticleSource
         $marked = $prefix . $token . self::OPEN_SUFFIX . $content . $prefix . $token . self::CLOSE_SUFFIX;
 
         return substr_replace($text, $marked, $offset, strlen($content));
+    }
+
+    private static function visitLayout(object $node, callable $visit): void
+    {
+        $visit($node);
+
+        foreach ((array) ($node->children ?? []) as $child)
+        {
+            if (is_object($child))
+            {
+                self::visitLayout($child, $visit);
+            }
+        }
     }
 }

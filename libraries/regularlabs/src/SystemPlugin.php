@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -455,19 +455,20 @@ class SystemPlugin extends JCMSPlugin
     }
     protected function passPageTypes()
     {
-        if (empty($this->_page_types)) {
+        // An update request can still have the previous Document class loaded.
+        $has_content_page_check = method_exists(\RegularLabs\Library\Document::class, 'isContentPage');
+        if ($has_content_page_check && !\RegularLabs\Library\Document::isContentPage()) {
+            return \false;
+        }
+        if (empty($this->_page_types) || in_array('*', $this->_page_types, \true)) {
             return \true;
         }
-        if (in_array('*', $this->_page_types, \true)) {
-            return \true;
-        }
-        if (\RegularLabs\Library\Document::isFeed()) {
-            return in_array('feed', $this->_page_types, \true);
-        }
-        if (\RegularLabs\Library\Document::isPDF()) {
-            return in_array('pdf', $this->_page_types, \true);
-        }
-        $page_type = \RegularLabs\Library\Document::get()->getType();
+        $page_type = match (\true) {
+            $has_content_page_check => \RegularLabs\Library\Document::getType(),
+            \RegularLabs\Library\Document::isFeed() => 'feed',
+            \RegularLabs\Library\Document::isPDF() => 'pdf',
+            default => \RegularLabs\Library\Document::get()?->getType(),
+        };
         return in_array($page_type, $this->_page_types, \true);
     }
     /**

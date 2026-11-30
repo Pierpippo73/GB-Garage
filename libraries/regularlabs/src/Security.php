@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -217,7 +217,7 @@ class Security
             }
         }
         // Article::process temporarily joins intro and full text with one of these private separators.
-        return $fulltext !== '' && in_array($source, [$introtext . '͞' . $fulltext, $introtext . 'Ͽ' . $fulltext], \true);
+        return ($introtext !== '' || $fulltext !== '') && in_array($source, [$introtext . '͞' . $fulltext, $introtext . 'Ͽ' . $fulltext], \true);
     }
     private static function getTrustedComponent(object $settings, string $settings_prefix): ?object
     {

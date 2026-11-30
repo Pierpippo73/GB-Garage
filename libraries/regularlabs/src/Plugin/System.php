@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -477,23 +477,20 @@ class System extends JCMSPlugin implements SubscriberInterface
     }
     protected function passPageTypes(): bool
     {
-        if (empty($this->_page_types)) {
-            return \true;
-        }
-        if (in_array('*', $this->_page_types, \true)) {
-            return \true;
-        }
-        if (Document::isFeed()) {
-            return in_array('feed', $this->_page_types, \true);
-        }
-        if (Document::isPDF()) {
-            return in_array('pdf', $this->_page_types, \true);
-        }
-        $document = Document::get();
-        if (!$document) {
+        // An update request can still have the previous Document class loaded.
+        $has_content_page_check = method_exists(Document::class, 'isContentPage');
+        if ($has_content_page_check && !Document::isContentPage()) {
             return \false;
         }
-        $page_type = $document->getType();
+        if (empty($this->_page_types) || in_array('*', $this->_page_types, \true)) {
+            return \true;
+        }
+        $page_type = match (\true) {
+            $has_content_page_check => Document::getType(),
+            Document::isFeed() => 'feed',
+            Document::isPDF() => 'pdf',
+            default => Document::get()?->getType(),
+        };
         return in_array($page_type, $this->_page_types, \true);
     }
     protected function throwError(string $error): void

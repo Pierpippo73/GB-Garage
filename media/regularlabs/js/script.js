@@ -1,6 +1,6 @@
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -14,7 +14,7 @@
     window.RegularLabs = window.RegularLabs || {};
 
     window.RegularLabs.Scripts = window.RegularLabs.Scripts || {
-        version: '26.11.17024',
+        version: '26.11.23926',
 
         ajax_list             : [],
         started_ajax_list     : false,
@@ -672,7 +672,7 @@
             return string;
         },
 
-        getFormValue: function(form, id, default_value = '', getEditorContent = null) {
+        getFormValue: function(form, id, default_value = '', getEditorContent = null, preserve_editor_text = false) {
             let elements = form.querySelectorAll('[name="' + id + '"]');
 
             if ( ! elements.length) {
@@ -688,7 +688,7 @@
             if (element.type === 'textarea') {
                 const value = getEditorContent ? getEditorContent(element) : element.value;
 
-                return this.fixValueType(value);
+                return preserve_editor_text ? String(value ?? '') : this.fixValueType(value);
             }
 
             let value = element.value ? element.value : default_value;

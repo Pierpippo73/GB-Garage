@@ -22,6 +22,25 @@ html:has(> body.rl-popup) {
     }
 }
 
+.rl-flex:has(> input[type="range"][data-for]) {
+    align-items: center;
+    flex-wrap:   wrap;
+    gap:         .75rem;
+
+    > * {
+        flex:            0 1 auto;
+        min-inline-size: 0;
+    }
+
+    > span {
+        margin: 0;
+    }
+
+    > input[type="range"] {
+        max-inline-size: min(100%, 16rem);
+    }
+}
+
 .rl-mr-1 {
     margin-right: 0.25rem;
 }
@@ -225,8 +244,12 @@ html:has(> body.rl-popup) {
     }
 
     .choices__list--multiple .choices__item[data-item] {
-        display:     inline-flex;
-        align-items: center;
+        display:         inline-flex;
+        align-items:     center;
+        inline-size:     max-content;
+        max-inline-size: 100%;
+        word-break:      normal;
+        overflow-wrap:   anywhere;
     }
 
     .rl-list-search {

@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -44,10 +44,12 @@ class PluginTag
      * @param array  $known_boolean_keys
      * @param string $key_format (empty, 'underscore', 'dash')
      * @param array  $keep_escaped_chars
+     * @param bool   $convert_numerals
+     * @param array  $literal_text_keys (using the requested key format)
      *
      * @return object
      */
-    public static function getAttributesFromString($string = '', $main_key = 'title', $known_boolean_keys = [], $key_format = '', $keep_escaped_chars = null, $convert_numerals = null)
+    public static function getAttributesFromString($string = '', $main_key = 'title', $known_boolean_keys = [], $key_format = '', $keep_escaped_chars = null, $convert_numerals = null, array $literal_text_keys = [])
     {
         if (empty($string)) {
             return (object) [];
@@ -81,7 +83,7 @@ class PluginTag
         $tag = (object) [];
         foreach ($matches as $match) {
             $key = \RegularLabs\Library\StringHelper::toCase($match['key'], $key_format);
-            $tag->{$key} = self::getAttributeValueFromMatch($match, $known_boolean_keys, $keep_escaped_chars, $convert_numerals);
+            $tag->{$key} = self::getAttributeValueFromMatch($match, $known_boolean_keys, $keep_escaped_chars, $convert_numerals, in_array($key, $literal_text_keys, \true));
         }
         return $tag;
     }
@@ -358,10 +360,13 @@ class PluginTag
         // replace special markup with unescaped characters
         $string = str_replace(array_values(self::$protected_characters), $unescaped_chars, $string);
     }
-    private static function getAttributeValueFromMatch(array $match, array $known_boolean_keys = [], ?array $keep_escaped_chars = [','], ?bool $convert_numerals = \true): bool|float|int|string
+    private static function getAttributeValueFromMatch(array $match, array $known_boolean_keys = [], ?array $keep_escaped_chars = [','], ?bool $convert_numerals = \true, bool $literal_text = \false): bool|float|int|string
     {
         $value = $match['value'];
         self::unprotectSpecialChars($value, $keep_escaped_chars);
+        if ($literal_text) {
+            return $match['not'] ? '!NOT!' . $value : $value;
+        }
         if (is_numeric($value) && (in_array($match['key'], $known_boolean_keys, \true) || in_array(strtolower($match['key']), $known_boolean_keys, \true))) {
             $value = $value ? 'true' : 'false';
         }

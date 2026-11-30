@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -414,7 +414,7 @@ class Html
             }
             $type = strtolower($type[1]);
             // remove endings of other block elements
-            $part = \RegularLabs\Library\RegEx::replace('</(?:' . implode('|', self::getBlockElementsNoDiv($type)) . ')>', '', $part);
+            $part = \RegularLabs\Library\RegEx::replace('</(?:' . implode('|', self::getBlockElementsNoDiv([$type])) . ')>', '', $part);
             if (str_contains($part, '</' . $type . '>')) {
                 continue;
             }

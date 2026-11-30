@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.17024
+ * @version         26.11.23926
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -293,9 +293,9 @@ class StringHelper extends \Joomla\String\StringHelper
      * eg: Foo bar => foo bar
      * eg: FOO_BAR => fOO_BAR
      */
-    public static function lowerCaseFirst(string|array|object $string): string|array|null
+    public static function lowerCaseFirst(string|array|object $string): string|array|object|null
     {
-        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string]);
+        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string], skip_null_values: \true);
         if (!is_string($string)) {
             return $array;
         }
@@ -507,7 +507,7 @@ class StringHelper extends \Joomla\String\StringHelper
      */
     public static function toDashCase(string|array|object $string, bool $to_lowercase = \true, bool $keep_duplicate_separators = \true): string|array|object
     {
-        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string, $to_lowercase]);
+        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string, $to_lowercase], skip_null_values: \true);
         if (!is_string($string)) {
             return $array;
         }
@@ -521,7 +521,7 @@ class StringHelper extends \Joomla\String\StringHelper
      */
     public static function toDotCase(string|array|object $string, bool $to_lowercase = \true): string|array|object
     {
-        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string, $to_lowercase]);
+        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string, $to_lowercase], skip_null_values: \true);
         if (!is_string($string)) {
             return $array;
         }
@@ -533,9 +533,9 @@ class StringHelper extends \Joomla\String\StringHelper
      * eg: FooBar => foobar
      * eg: foo_bar => foo_bar
      */
-    public static function toLowerCase(string|array|object $string): string|array
+    public static function toLowerCase(string|array|object $string): string|array|object
     {
-        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string]);
+        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string], skip_null_values: \true);
         if (!is_string($string)) {
             return $array;
         }
@@ -616,7 +616,7 @@ class StringHelper extends \Joomla\String\StringHelper
      */
     public static function toUpperCase(string|array|object $string): string|array|object
     {
-        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string]);
+        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string], skip_null_values: \true);
         if (!is_string($string)) {
             return $array;
         }
@@ -637,7 +637,7 @@ class StringHelper extends \Joomla\String\StringHelper
      */
     public static function upperCaseFirst(string|array|object $string): string|array|object
     {
-        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string]);
+        $array = \RegularLabs\Library\ArrayHelper::applyMethodToValues([$string], skip_null_values: \true);
         if (!is_string($string)) {
             return $array;
         }
