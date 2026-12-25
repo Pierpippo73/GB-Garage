@@ -1,21 +1,12 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
-    var DOM = ibis.DOM, each = ibis.each, VK = ibis.VK, BACKSPACE = VK.BACKSPACE, DELETE = VK.DELETE;
+    var DOM = ibis.DOM, VK = (ibis.each, ibis.VK), BACKSPACE = VK.BACKSPACE, DELETE = VK.DELETE;
     ibis.PluginManager.add("article", function(ed, url) {
         function isReadMore(n) {
             return ed.dom.is(n, "hr.mce-item-readmore");
         }
         function isPageBreak(n) {
             return ed.dom.is(n, "hr.mce-item-pagebreak");
-        }
-        function _cancelResize() {
-            each(ed.dom.select("hr.mce-item-pagebreak, hr.mce-item-readmore"), function(n) {
-                n.onresizestart = function() {
-                    return !1;
-                }, n.onbeforeeditfocus = function() {
-                    return !1;
-                };
-            });
         }
         function insertBreak(s, args) {
             var h, dom = ed.dom, n = ed.selection.getNode(), blocks = "H1,H2,H3,H4,H5,H6,P,DIV,ADDRESS,PRE,FORM,TABLE,OL,UL,CAPTION,BLOCKQUOTE,CENTER,DL,DIR,FIELDSET,NOSCRIPT,NOFRAMES,MENU,ISINDEX,SAMP,SECTION,ARTICLE,HGROUP,ASIDE,FIGURE", n = dom.getParent(n, blocks, "BODY") || n, marker = (ibis.extend(args, {
@@ -67,10 +58,6 @@
             o.content = o.content.replace(/<hr(.*?) alt="([^"]+)"([^>]*?)>/gi, '<hr$1 data-alt="$2"$3>');
         }), ed.onPostProcess.add(function(ed, o) {
             o.get && (o.content = o.content.replace(/<hr(.*?)data-alt="([^"]+)"([^>]*?)>/gi, '<hr$1alt="$2"$3>'));
-        }), ed.onSetContent.add(function() {
-            ibis.isIE && _cancelResize();
-        }), ed.onGetContent.add(function() {
-            ibis.isIE && _cancelResize();
         }), ed.onKeyDown.add(function(ed, e) {
             var n;
             e.keyCode != BACKSPACE && e.keyCode != DELETE || (n = ed.selection.getNode(), 

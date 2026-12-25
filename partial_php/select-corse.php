@@ -1,5 +1,5 @@
 <?php
-$data_servizio = $_SESSION['data'];
+$data_servizio = $_SESSION['data'] ?? null;
 
 $sql = "WITH parametri AS (
         SELECT CAST(? AS DATE) AS data_servizio
@@ -102,6 +102,7 @@ giorno_frequenze AS (
 -- 5. Selezione finale unendo le corse, la tabella ponte e i filtri calcolati
 SELECT DISTINCT
         c.ID_CORSA AS id_corsa,
+        cc.turno AS turno,
         c.LINEA AS linea,
         ic.ubicazione AS partenza,
         DATE_FORMAT(c.ORARIO_CORSA,'%H:%i') AS orario_corsa,

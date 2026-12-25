@@ -1,3 +1,6 @@
+/*---------------INCLUSIONE FILE CSS ESTERNI---------------------------------------------------*/
+@import url("/partial_php/css/fogli-viaggio.css");
+
 /*----------------OVERRIDE CSS CASSIOPEIA-------------------------------------------------------*/
 
 body{
@@ -403,9 +406,15 @@ table.myserv{width:290px;}
 
 @media screen and (max-width: 1500px) {
   div.myserv_container{
-    width:600px;
-    flex-direction:column;}
-   div.myserv_card{width:600px;}
+    width:100%;
+    max-width:600px
+    flex-direction:column;
+    box-sizing: border-box;
+  }
+    div.myserv_card{
+      width:600px;
+      box-sizing: border-box;
+    }
   }
 
 

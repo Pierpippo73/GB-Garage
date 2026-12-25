@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.23926
+ * @version         26.12.12737
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -13,8 +13,13 @@ namespace RegularLabs\Library\Form\Field;
 
 defined('_JEXEC') or die;
 use Joomla\CMS\Form\Field\RadioField as JRadioField;
+use RegularLabs\Library\Form\DefaultOption;
 class RadioField extends JRadioField
 {
+    protected function getOptions()
+    {
+        return DefaultOption::apply($this->element, parent::getOptions());
+    }
     protected function getLayoutData()
     {
         $data = parent::getLayoutData();

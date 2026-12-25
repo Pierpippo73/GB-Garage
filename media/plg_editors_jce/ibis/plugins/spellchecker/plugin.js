@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     var each = ibis.each, DOM = ibis.DOM, counter = 0;
     ibis.PluginManager.add("spellchecker", function(ed, url) {
@@ -18,26 +18,15 @@
                 }), wl;
             }() ], function(r) {
                 0 < r.length ? (self.active = 1, function(wl) {
-                    var dom = ed.dom, doc = ed.getDoc(), se = ed.selection, r = se.getRng(!0), nl = [], wl = wl.join("|"), re = getSeparators(), rx = new RegExp("(^|[" + re + "])(" + wl + ")(?=[" + re + "]|$)", "g");
+                    var dom = ed.dom, se = ed.selection, r = se.getRng(!0), nl = [], wl = wl.join("|"), re = getSeparators(), rx = new RegExp("(^|[" + re + "])(" + wl + ")(?=[" + re + "]|$)", "g");
                     walk(ed.getBody(), function(n) {
                         3 == n.nodeType && nl.push(n);
                     }), each(nl, function(n) {
-                        var node, elem, txt, pos, v = n.nodeValue;
-                        if (rx.lastIndex = 0, rx.test(v)) {
-                            if (v = dom.encode(v), elem = dom.create("span", {
-                                class: "mce-item-hidden"
-                            }), ibis.isIE) {
-                                for (v = v.replace(rx, "$1<mcespell>$2</mcespell>"); -1 != (pos = v.indexOf("<mcespell>")); ) (txt = v.substring(0, pos)).length && (node = doc.createTextNode(dom.decode(txt)), 
-                                elem.appendChild(node)), pos = (v = v.substring(pos + 10)).indexOf("</mcespell>"), 
-                                txt = v.substring(0, pos), v = v.substring(pos + 11), 
-                                elem.appendChild(dom.create("span", {
-                                    class: "mce-item-hiddenspellword"
-                                }, txt));
-                                v.length && (node = doc.createTextNode(dom.decode(v)), 
-                                elem.appendChild(node));
-                            } else elem.innerHTML = v.replace(rx, '$1<span class="mce-item-hiddenspellword">$2</span>');
-                            dom.replace(elem, n);
-                        }
+                        var elem, v = n.nodeValue;
+                        rx.lastIndex = 0, rx.test(v) && (v = dom.encode(v), (elem = dom.create("span", {
+                            class: "mce-item-hidden"
+                        })).innerHTML = v.replace(rx, '$1<span class="mce-item-hiddenspellword">$2</span>'), 
+                        dom.replace(elem, n));
                     }), se.setRng(r);
                 }(r), ed.setProgressState(0), ed.nodeChanged()) : (ed.setProgressState(0), 
                 ed.getParam("spellchecker_report_no_misspellings", !0) && ed.windowManager.alert("spellchecker.no_mpell"));

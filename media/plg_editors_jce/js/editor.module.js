@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 import {
     JoomlaEditor,
     JoomlaEditorDecorator,
@@ -48,7 +48,7 @@ ibis.onAddEditor.add(function(mgr, editor) {
         }), editorButtons.querySelectorAll(".modal").forEach(function(modal) {
             document.body.appendChild(modal);
         })), editor.editorXtdButtons = function(button) {
-            JceEditor.editorButton(button);
+            mgr.setActive(editor), JoomlaEditor.setActive(JceEditor), JceEditor.editorButton(button);
         };
     }
 }), window.JceDecorator = JceDecorator, window.JoomlaEditor = JoomlaEditor;

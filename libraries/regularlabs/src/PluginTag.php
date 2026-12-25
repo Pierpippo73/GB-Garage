@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.23926
+ * @version         26.12.12737
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -29,12 +29,12 @@ class PluginTag
     {
         return \RegularLabs\Library\RegEx::replace('[^a-z0-9-_]', '', (string) $string);
     }
-    public static function containsTags(string $string, array|string $tags): bool
+    public static function containsTags(string $string, array|string $tags, bool $case_sensitive = \true): bool
     {
         if ($string === '' || empty($tags)) {
             return \false;
         }
-        return \RegularLabs\Library\StringHelper::contains($string, $tags);
+        return \RegularLabs\Library\StringHelper::contains($string, $tags, $case_sensitive);
     }
     /**
      * Get the attributes from  plugin style string

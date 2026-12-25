@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.1.0
+ * @version         18.2.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -140,6 +140,10 @@ final class Modules
     public static function replaceModule(object $module): void
     {
         $module_type = (string) ($module->module ?? '');
+        $module_id   = (int) ($module->id ?? 0);
+        $diagnostics = BlockedCodeLog::isEnabled()
+            ? (object) ['module_id' => $module_id, 'context' => $module_type]
+            : null;
 
         if ($module_type !== ''
             && $module_type !== 'mod_custom'
@@ -149,14 +153,13 @@ final class Modules
                 $module->content,
                 'module',
                 security: Security::getForRenderedModule($module_type),
-                output_stage: 'Module'
+                output_stage: 'Module',
+                diagnostics: $diagnostics
             );
             self::clean($module->content);
 
             return;
         }
-
-        $module_id = (int) ($module->id ?? 0);
 
         if (empty(self::$modules[$module_id]))
         {
@@ -175,7 +178,7 @@ final class Modules
             );
         }
 
-        Replace::replace($module->content, 'module', output_stage: 'Module');
+        Replace::replace($module->content, 'module', output_stage: 'Module', diagnostics: $diagnostics);
 
         foreach ($trusted as $placeholder => $source)
         {
@@ -183,7 +186,8 @@ final class Modules
                 $source,
                 'module',
                 security: Security::getForStoredCustomModule(),
-                output_stage: 'Module'
+                output_stage: 'Module',
+                diagnostics: $diagnostics
             );
             $module->content = RL_String::replaceOnce($placeholder, $source, $module->content);
         }

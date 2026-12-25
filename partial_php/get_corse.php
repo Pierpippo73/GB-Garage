@@ -31,19 +31,25 @@ if ($ris_corsa->num_rows === 0) {
 $corsa = $ris_corsa->fetch_assoc();
 
 // 2. Recupera i periodi e la frequenza associati
-$stmt_p = $Conn->prepare("SELECT id_periodo, frequenza FROM gbgar_cadenza_corse WHERE id_corsa = ?");
+// 2. Recupera i periodi, la frequenza e il turno associati
+$stmt_p = $Conn->prepare("SELECT id_periodo, frequenza, turno FROM gbgar_cadenza_corse WHERE id_corsa = ?");
 $stmt_p->bind_param("i", $id_corsa);
 $stmt_p->execute();
 $ris_periodi = $stmt_p->get_result();
 
 $periodi = [];
 $frequenza = "";
+$turno = "";
 
 while ($row = $ris_periodi->fetch_assoc()) {
     // Convertiamo l'ID in intero per farlo digerire correttamente al .includes() di JS
     $periodi[] = intval($row['id_periodo']); 
     $frequenza = $row['frequenza']; 
+    if (!empty($row['turno'])) {
+        $turno = $row['turno'];
+    }
 }
+
 
 // 3. Costruisci la risposta gestendo i valori nulli
 $risposta = [
@@ -54,7 +60,8 @@ $risposta = [
     'fine_corsa'   => (string)$corsa['fine_corsa'],
     'note'         => ($corsa['note'] !== null) ? (string)$corsa['note'] : "",
     'periodi'      => $periodi,
-    'frequenza'    => (string)$frequenza
+    'frequenza'    => (string)$frequenza,
+    'turno'        => (string)$turno
 ];
 
 // Pulisce il buffer da eventuali warning di PHP prima di stampare il JSON puro

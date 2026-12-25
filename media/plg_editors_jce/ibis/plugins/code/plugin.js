@@ -1,29 +1,39 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     "use strict";
-    const Node$1 = ibis.html.Node;
+    const Node$1 = ibis.html.Node, CODE_KEY = Array.prototype.map.call(window.crypto.getRandomValues(new Uint32Array(4)), function(n) {
+        return n.toString(36);
+    }).join("");
+    function removeCodeKey(html) {
+        return html.replace(/\sdata-mce-code-key="[^"]*"/g, "");
+    }
+    function codeAttributes(type) {
+        return {
+            "data-mce-code": type,
+            "data-mce-code-key": CODE_KEY
+        };
+    }
     var Content = {
+        CODE_KEY: CODE_KEY,
+        codeAttributes: codeAttributes,
+        removeCodeKey: removeCodeKey,
         createTextNode: function(value, raw) {
             var text = new Node$1("#text", 3);
             return text.raw = !1 !== raw, text.value = value, text;
         },
         createShortcodeHtml: function(editor, data, tag) {
-            return data = (data = editor.dom.decode(data)).replace(/[\n\r]/gi, "<br />"), 
-            editor.dom.createHTML(tag || "pre", {
-                "data-mce-code": "shortcode"
-            }, editor.dom.encode(data));
+            return data = (data = removeCodeKey(editor.dom.decode(data))).replace(/[\n\r]/gi, "<br />"), 
+            editor.dom.createHTML(tag || "pre", codeAttributes("shortcode"), editor.dom.encode(data));
         },
         createHtml: function(editor, data, type, tag) {
-            return type = type || "script", tag = tag || "pre", !1 !== editor.settings.code_use_blocks ? editor.dom.createHTML(tag, {
-                "data-mce-code": type
-            }, editor.dom.encode(data)) : (data = data.replace(/<br[^>]*?>/gi, "\n"), 
-            editor.dom.createHTML("img", {
+            return type = type || "script", tag = tag || "pre", data = removeCodeKey(data), 
+            !1 !== editor.settings.code_use_blocks ? editor.dom.createHTML(tag, codeAttributes(type), editor.dom.encode(data)) : (data = data.replace(/<br[^>]*?>/gi, "\n"), 
+            editor.dom.createHTML("img", ibis.extend({
                 src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
                 "data-mce-resize": "false",
-                "data-mce-code": type,
                 "data-mce-type": "placeholder",
                 "data-mce-value": escape(data)
-            }));
+            }, codeAttributes(type))));
         }
     };
     const each$1 = ibis.each;
@@ -47,7 +57,7 @@
         return isXmlElement(editor, tag) || !1 === editor.settings.validate || editor.schema.isValid(tag, attr);
     }
     var urlAttributes = [ "href", "src", "xlink:href", "action", "formaction", "poster", "data" ];
-    function sanitizeNode(editor, node) {
+    function sanitizeNode(editor, node, raw) {
         var html = [];
         switch (node.nodeType) {
           case 1:
@@ -63,13 +73,13 @@
             }(name, value) || (!getState(editor).booleanAttributes[name] || "" !== value && "true" !== value && value !== name ? html.push(" ", name, '="', editor.dom.encode(value, !0), '"') : html.push(" ", name));
             if (getState(editor).shortEndedElements[tagName]) "html5-strict" === editor.settings.schema ? html.push(">") : html.push(" />"); else {
                 html.push(">");
-                for (var child of Array.from(node.childNodes)) html.push(sanitizeNode(editor, child));
+                for (var child of Array.from(node.childNodes)) html.push(sanitizeNode(editor, child, raw));
                 html.push("</", tagName, ">");
             }
             break;
 
           case 3:
-            var text = node.nodeValue, text = editor.dom.encode(text, !0);
+            var text = node.nodeValue, text = raw ? text : editor.dom.encode(text, !0);
             html.push(text);
             break;
 
@@ -84,7 +94,7 @@
     }
     function validateXml(editor, xml) {
         xml = new DOMParser().parseFromString(xml, "text/xml");
-        return !xml.documentElement || xml.getElementsByTagName("parsererror").length ? null : sanitizeNode(editor, xml.documentElement);
+        return !xml.documentElement || xml.getElementsByTagName("parsererror").length ? null : sanitizeNode(editor, xml.documentElement, !1);
     }
     function processXML(editor, content) {
         return content.replace(/<([a-z0-9\-_\:\.]+)(?:[^>]*?)\/?>((?:[\s\S]*?)<\/\1>)?/gi, function(match, tag) {
@@ -104,7 +114,7 @@
         return -1 === html.indexOf("{") || "{" == html.charAt(0) && html.length < 3 || (-1 != html.indexOf("{/source}") && (html = function(editor, html) {
             return -1 === html.indexOf("{/source}") ? html : html.replace(/(?:(<(code|pre|samp|span)[^>]*(data-mce-type="code")?>|")?)\{source(.*?)\}([\s\S]+?)\{\/source\}/g, function(match) {
                 return "<" === match.charAt(0) || '"' === match.charAt(0) ? match : (match = editor.dom.decode(match), 
-                '<pre data-mce-code="shortcode" data-mce-label="sourcerer">' + editor.dom.encode(match) + "</pre>");
+                '<pre data-mce-code="shortcode" data-mce-code-key="' + Content.CODE_KEY + '" data-mce-label="sourcerer">' + editor.dom.encode(match) + "</pre>");
             });
         }(editor, html)), tagName = tagName || "span", attrPlaceholders = [], token = "__shortcode_attr_" + Math.random().toString(36).slice(2) + "_", 
         html = (html = html.replace(/=("[^"]*\{[^"]*"|'[^']*\{[^']*')/g, function(match) {
@@ -233,18 +243,14 @@
                     class: "mce-code-" + key
                 }), editor.formatter.register("shortcode", {
                     block: "pre",
-                    attributes: {
-                        "data-mce-code": "shortcode"
-                    }
+                    attributes: Content.codeAttributes("shortcode")
                 }), !0;
                 "xml" === key && (editor.settings.code_allow_xml = !!editor.settings.code_allow_custom_xml), 
                 canKeepCode(key) && code_blocks && (ctrl.add(title, key, {
                     class: "mce-code-" + key
                 }), editor.formatter.register(key, {
                     block: "pre",
-                    attributes: {
-                        "data-mce-code": key
-                    },
+                    attributes: Content.codeAttributes(key),
                     onformat: function(elm) {
                         each(editor.dom.select("br", elm), function(br) {
                             editor.dom.replace(editor.dom.doc.createTextNode("\n"), br);
@@ -267,9 +273,7 @@
                 remove: !1
             })), editor.formatter.register("inline-shortcode", {
                 inline: "span",
-                attributes: {
-                    "data-mce-code": "shortcode"
-                }
+                attributes: Content.codeAttributes("shortcode")
             }), editor.selection.onBeforeSetContent.addToTop(function(sel, o) {
                 sel = sel.getNode();
                 sel && "PRE" === sel.nodeName || (o.content = Process.processOnInsert(editor, o.content, sel));
@@ -281,19 +285,17 @@
                     parent && "pre" === parent.name || ("link" == node.name && "stylesheet" != node.attr("rel") ? node.remove() : (node.attr("data-mce-fragment", null), 
                     node.firstChild && (node.firstChild.value = node.firstChild.value.replace(/<span([^>]+)>([\s\S]+?)<\/span>/gi, function(match, attr, content) {
                         return -1 === attr.indexOf("data-mce-code") ? match : editor.dom.decode(content);
-                    })), code_blocks ? (value = new Serializer({
+                    })), code_blocks ? (value = Content.removeCodeKey(new Serializer({
                         validate: !1
-                    }).serialize(node), value = ibis.trim(value), (parent = new Node("pre", 1)).attr({
-                        "data-mce-code": node.name
-                    }), text = Content.createTextNode(value, !1), parent.append(text), 
+                    }).serialize(node)), value = ibis.trim(value), (parent = new Node("pre", 1)).attr(Content.codeAttributes(node.name)), 
+                    text = Content.createTextNode(value, !1), parent.append(text), 
                     node.replace(parent)) : (value = "", node.firstChild && (value = ibis.trim(node.firstChild.value)), 
-                    placeholder = Node.create("img", {
+                    placeholder = Node.create("img", ibis.extend({
                         src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
-                        "data-mce-code": node.name,
                         "data-mce-type": "placeholder",
                         "data-mce-resize": "false",
                         title: editor.dom.encode(value)
-                    }), each(node.attributes, function(attr) {
+                    }, Content.codeAttributes(node.name))), each(node.attributes, function(attr) {
                         placeholder.attr("data-mce-p-" + attr.name, attr.value);
                     }), value && placeholder.attr("data-mce-value", escape(value)), 
                     node.replace(placeholder))));
@@ -305,7 +307,12 @@
                 }
                 for (;i--; ) {
                     var type, parent = (node = nodes[i]).parent;
-                    "placeholder" == node.attr("data-mce-type") || "shortcode" !== (type = node.attr(name)) && "php" !== type || ((type = node.firstChild ? node.firstChild.value : "") && (node.firstChild.value = type.replace(/<br[\s\/]*>/g, "\n")), 
+                    node.attr("data-mce-code-key") !== Content.CODE_KEY ? "img" === node.name ? node.remove() : node.attr({
+                        "data-mce-code": null,
+                        "data-mce-code-key": null,
+                        "data-mce-value": null,
+                        "data-mce-type": null
+                    }) : "placeholder" == node.attr("data-mce-type") || "shortcode" !== (type = node.attr(name)) && "php" !== type || ((type = node.firstChild ? node.firstChild.value : "") && (node.firstChild.value = type.replace(/<br[\s\/]*>/g, "\n")), 
                     parent && (parent.attr(name) ? node.unwrap() : ("body" !== parent.name && !isOnlyChild(node) && function(node) {
                         return "span" == node.name && (node.next && ("#text" == node.next.type || !isBlockNode(node.next)) || node.prev && ("#text" == node.prev.type || !isBlockNode(node.prev)) || !(!node.parent || isBlockNode(node.parent)));
                     }(node) || (node.name = "pre", node.parent && function(node) {
@@ -317,7 +324,8 @@
             }), editor.serializer.addAttributeFilter("data-mce-code", function(nodes, name) {
                 var i = nodes.length;
                 for (;i--; ) {
-                    var node, root_block = !1, type = (node = nodes[i]).attr(name);
+                    var node, root_block = !1, type = ((node = nodes[i]).attr("data-mce-code-key", null), 
+                    node.attr(name));
                     if (function(type) {
                         switch (type) {
                           case "shortcode":

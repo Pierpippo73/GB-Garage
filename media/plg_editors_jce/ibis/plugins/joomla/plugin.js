@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     var Joomla = window.Joomla || null, each = tinymce.each, DOM = tinymce.DOM;
     tinymce.PluginManager.add("joomla", function(ed, url) {
@@ -9,19 +9,19 @@
                 icon: "joomla"
             }), function(ed) {
                 var ckModal = DOM.select('.modal[id^="ckeditor_"][id$="_modal"]');
-                each(ckModal, function(modal) {
-                    var newModal = modal.cloneNode(!0), id = newModal.id, url = newModal.getAttribute("data-url"), ifr = newModal.getAttribute("data-iframe"), ifr = (url && id && (id = id.replace("ckeditor_", ed.id + "_"), 
-                    url = url.replace(/=ckeditor\b/g, "=" + ed.id)), DOM.create("div", {}, DOM.decode(ifr))), iframe = ifr.firstChild;
-                    iframe && iframe.setAttribute("src", url), newModal.setAttribute("id", id), 
-                    newModal.setAttribute("data-url", url), newModal.setAttribute("data-iframe", ifr.innerHTML), 
-                    newModal.innerHTML = newModal.innerHTML.replace(/'ckeditor'/g, `'${ed.id}'`), 
-                    document.body.appendChild(newModal), Joomla.initialiseModal(newModal), 
-                    DOM.remove(modal);
+                "ckeditor" !== ed.id && each(ckModal, function(modal) {
+                    var id, url, ifr, iframe;
+                    DOM.get(modal.id.replace("ckeditor_", ed.id + "_")) || (id = (modal = modal.cloneNode(!0)).id, 
+                    url = modal.getAttribute("data-url"), ifr = modal.getAttribute("data-iframe"), 
+                    url && id && (id = id.replace("ckeditor_", ed.id + "_"), url = url.replace(/=ckeditor\b/g, "=" + ed.id)), 
+                    (iframe = (ifr = DOM.create("div", {}, DOM.decode(ifr))).firstChild) && iframe.setAttribute("src", url), 
+                    modal.setAttribute("id", id), modal.setAttribute("data-url", url), 
+                    modal.setAttribute("data-iframe", ifr.innerHTML), modal.innerHTML = modal.innerHTML.replace(/'ckeditor'/g, `'${ed.id}'`), 
+                    document.body.appendChild(modal), Joomla.initialiseModal(modal));
                 });
             }(ed), ctrl.onRenderMenu.add(function(ctrl, menu) {
                 var ed = ctrl.editor, vp = ed.dom.getViewPort(), jModalCloseCore = (each(plugins, function(plg, name) {
-                    var href = (href = plg.href || "") && (href = (href = ed.dom.decode(href)).replace(/(__jce__|ckeditor)/gi, ed.id)).replace(/(e_name|editor)=([\w_]+)/gi, "$1=" + ed.id), item = (plg.id = plg.id.replace(/(__jce__|ckeditor)/gi, ed.id), 
-                    menu.add({
+                    var href = (href = plg.href || "") && (href = (href = ed.dom.decode(href)).replace(/(__jce__|ckeditor)/gi, ed.id)).replace(/(e_name|editor)=([\w_]+)/gi, "$1=" + ed.id), modalId = plg.id.replace(/(__jce__|ckeditor)/gi, ed.id) + "_modal", item = menu.add({
                         id: ed.dom.uniqueId(),
                         title: plg.title,
                         icon: plg.icon,
@@ -51,7 +51,7 @@
                                 }
                                 return !0;
                             }
-                            return href ? (plg.bsModal ? (modal = DOM.get(plg.id + "_modal")) && modal.open() : (ed.windowManager.open({
+                            return href ? (plg.bsModal ? (modal = DOM.get(modalId)) && modal.open() : (ed.windowManager.open({
                                 file: href,
                                 title: plg.title,
                                 width: Math.max(vp.w - 40, 896),
@@ -62,7 +62,7 @@
                             }), Joomla && Joomla.Modal && Joomla.Modal.setCurrent(ed.windowManager)), 
                             !0) : plg.onclick ? (new Function(plg.onclick)(), !0) : void 0;
                         }
-                    }));
+                    });
                 }), function() {}), SBoxClose = (window.jModalClose && (jModalCloseCore = window.jModalClose), 
                 window.jModalClose = function() {
                     var wm = ed.windowManager;

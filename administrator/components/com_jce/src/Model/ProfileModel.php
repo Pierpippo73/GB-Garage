@@ -222,14 +222,19 @@ class ProfileModel extends AdminModel
 
         array_walk($config, function (&$value, $key) {
             if (ArrayHelper::is_associative_array($value)) {
+                // legacy keys only fill gaps, current adapter values win
                 if (array_key_exists('popups', $value)) {
-                    $value['lightbox'] = $value['popups'];
+                    if (is_array($value['popups'])) {
+                        $value['lightbox'] = array_merge($value['popups'], (array) ($value['lightbox'] ?? []));
+                    }
 
                     unset($value['popups']);
                 }
 
                 if (array_key_exists('aggregator', $value)) {
-                    $value['media'] = $value['aggregator'];
+                    if (is_array($value['aggregator'])) {
+                        $value['media'] = array_merge($value['aggregator'], (array) ($value['media'] ?? []));
+                    }
 
                     unset($value['aggregator']);
                 }
@@ -957,6 +962,14 @@ class ProfileModel extends AdminModel
     {
         $filter = InputFilter::getInstance();
 
+        // name is required, the form rules are not run here
+        $data['name'] = trim($filter->clean($data['name'] ?? '', 'STRING'));
+
+        if ($data['name'] === '') {
+            $this->setError(Text::sprintf('JLIB_FORM_VALIDATE_FIELD_REQUIRED', Text::_('JGLOBAL_TITLE')));
+            return false;
+        }
+
         // get unfiltered config data
         $config = $data['config'] ?? [];
 
@@ -976,6 +989,15 @@ class ProfileModel extends AdminModel
 
         if (empty($data['components']) || empty($data['components_select'])) {
             $data['components'] = '';
+        }
+
+        // a profile must be assigned to at least one user group or user
+        $types = array_filter((array) ($data['types'] ?? []), 'strlen');
+        $users = array_filter((array) ($data['users'] ?? []), 'strlen');
+
+        if (empty($types) && empty($users)) {
+            $this->setError(Text::_('WF_PROFILES_ASSIGNMENT_REQUIRED'));
+            return false;
         }
 
         if (empty($data['users'])) {

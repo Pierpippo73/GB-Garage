@@ -243,13 +243,10 @@ html:has(> body.rl-popup) {
         display: none;
     }
 
-    .choices__list--multiple .choices__item[data-item] {
-        display:         inline-flex;
-        align-items:     center;
-        inline-size:     max-content;
+    .choices__list--multiple .choices__item {
         max-inline-size: 100%;
         word-break:      normal;
-        overflow-wrap:   anywhere;
+        overflow-wrap:   break-word;
     }
 
     .rl-list-search {

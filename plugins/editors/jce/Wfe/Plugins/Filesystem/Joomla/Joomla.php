@@ -456,7 +456,7 @@ class Joomla extends \Wfe\Adapter\Plugin\Filesystem\AbstractFilesystem
 
         // file url relative to site root
         if ($this->is_file($path)) {
-            return dirname($path);
+            return Utility::mb_dirname($path);
         }
 
         return '';
@@ -506,6 +506,9 @@ class Joomla extends \Wfe\Adapter\Plugin\Filesystem\AbstractFilesystem
 
         $path = $this->toAbsolute(rawurldecode($file));
         $url = Utility::makePath($this->getBaseUrl(), rawurldecode($file));
+
+        // check path does not fall within a restricted folder
+        $this->checkRestrictedDirectory($path);
 
         $date = @filemtime($path);
         $size = @filesize($path);
@@ -568,15 +571,29 @@ class Joomla extends \Wfe\Adapter\Plugin\Filesystem\AbstractFilesystem
         // "$", "&", "+") that the listing now permits. See Utility::checkName().
         Utility::checkName($path);
 
-        foreach ($this->restricted as $name) {
-            $restricted = rtrim($this->toAbsolute($name), '/') . '/';
+        // no "." segments
+        if (preg_match('#(^|/)\.(/|$)#', Utility::cleanPath($path))) {
+            throw new \Exception('Invalid path');
+        }
 
-            if (strpos(rtrim($path, '/') . '/', $restricted) === 0) {
+        // compare a canonical form, eg: /site//tmp and /site/TMP are both /site/tmp
+        $path = self::canonicalPath($path);
+
+        foreach ($this->restricted as $name) {
+            $restricted = self::canonicalPath($this->toAbsolute($name));
+
+            if (strpos($path . '/', $restricted . '/') === 0) {
                 throw new \Exception('Access to the target directory is restricted');
             }
         }
 
         return true;
+    }
+
+    // lower case, single slashes, no trailing slash
+    private static function canonicalPath($path)
+    {
+        return rtrim(strtolower(Utility::cleanPath($path)), '/');
     }
 
     /**
@@ -962,7 +979,7 @@ class Joomla extends \Wfe\Adapter\Plugin\Filesystem\AbstractFilesystem
     protected function resolveFilenameConflict($destination, $name, $createCopy = false)
     {
         // get overwrite state
-        $conflict = $this->getConfig('upload_conflict', 'overwrite');
+        $conflict = $this->getConfig('upload_conflict', 'unique');
 
         // get suffix
         $suffix = $this->getConfig('upload_suffix', '_copy');

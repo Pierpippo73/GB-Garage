@@ -1,6 +1,6 @@
 /**
  * @package         Regular Labs Library
- * @version         26.11.23926
+ * @version         26.12.12737
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -475,7 +475,8 @@
             const timeout = setTimeout(() => controller.abort(), 10000);
 
             try {
-                const response = await fetch('index.php?option=com_ajax&plugin=regularlabs&format=raw', {
+                const base = Joomla.getOptions('system.paths')?.base ?? '';
+                const response = await fetch(`${base}/index.php?option=com_ajax&plugin=regularlabs&format=raw`, {
                     method: 'POST',
                     body: parameters,
                     credentials: 'same-origin',

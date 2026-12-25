@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function($, ibisPopup) {
     var anchorElm, currNode, emailRex = /(([^<>()\[\]\.,;:\s@\"]+(\.[^<>()\[\]\.,;:\s@\"]+)*)|(\".+\"))@(([^<>()[\]\.,;:\s@\"]+\.)+[^<>()[\]\.,;:\s@\"]{2,})/;
     var LinkDialog = {
@@ -82,7 +82,7 @@
             }).trigger("change"), x = 0, href = function(node) {
                 for (var ed = ibisPopup.editor, attrs = node.attributes, attribs = {}, i = attrs.length - 1; 0 <= i; i--) {
                     var name = attrs[i].name, value = ed.dom.getAttrib(node, name);
-                    "_" !== name.charAt(0) && -1 === name.indexOf("-mce-") && (attribs[name] = value);
+                    ed.dom.isInternalAttribute(name) || (attribs[name] = value);
                 }
                 return attribs;
             }(anchorElm), $repeatable = $(".uk-repeatable", "#custom_attributes"), 
@@ -149,7 +149,7 @@
                 args[k] = v;
             }), $(".uk-repeatable", "#custom_attributes").each(function() {
                 var elements = $("input, select", this), key = $(elements).eq(0).val(), elements = $(elements).eq(1).val();
-                key && (args[key] = elements);
+                key && !ed.dom.isInternalAttribute(key) && (args[key] = elements);
             }), ed.settings.allow_unsafe_link_target || (args.rel = (rel = args.rel, 
             isUnsafe = "_blank" == args.target && /:\/\//.test(args.href), rules = [ "noopener" ], 
             rel = rel ? rel.split(/\s+/) : [], (rel = (isUnsafe ? function(rel) {

@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.1.0
+ * @version         18.2.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -19,12 +19,6 @@ use RegularLabs\Library\User as RL_User;
 
 class Security
 {
-    public static function allowsYoothemeTemplatePhp(): bool
-    {
-        return (bool) Params::get('php_components_yootheme_templates', '0')
-            && self::getMode('php', 'components') === 2;
-    }
-
     public static function getForArea(string $area): object
     {
         return self::getForUntrustedArea($area);
@@ -52,17 +46,11 @@ class Security
         return self::getForSource($area, 'authors', $creator_id, $modifier_id);
     }
 
-    public static function userDataOwnerIsTrusted(int $user_id): bool
-    {
-        return RL_Security::userIsInGroups(
-            $user_id,
-            Params::get('php_usergroups', ['Super Users'])
-        );
-    }
-
     public static function getForRenderedModule(string $module_type): object
     {
-        if (RequestInput::containsSourceTag() && ! self::isCurrentRequestUserTrusted())
+        $user_id = RL_User::getId();
+
+        if (RequestInput::containsSourceTag() && ! self::requestUserIsTrusted($user_id))
         {
             return self::getForUntrustedArea('other');
         }
@@ -81,6 +69,12 @@ class Security
         $area     = Params::getAreaType($area);
         $settings = Params::getAreaForTrustedContent($area);
         $security = (object) ['area_params' => $settings];
+
+        if ($source === 'authors' && BlockedCodeLog::isEnabled())
+        {
+            $security->checked_author_id   = $modifier_id ?: $creator_id;
+            $security->checked_author_role = $modifier_id ? 'last_editor' : 'creator';
+        }
 
         foreach (['tags', 'css', 'js', 'php'] as $feature)
         {
@@ -126,7 +120,8 @@ class Security
     public static function getForUntrustedArea(string $area): object
     {
         $request_source_tag   = RequestInput::containsSourceTag();
-        $request_user_trusted = $request_source_tag && self::isCurrentRequestUserTrusted();
+        $user_id              = $request_source_tag ? RL_User::getId() : 0;
+        $request_user_trusted = self::requestUserIsTrusted($user_id);
 
         $security                       = self::getForSource($area);
         $security->request_source_tag   = $request_source_tag;
@@ -166,6 +161,15 @@ class Security
         );
     }
 
+    public static function requestUserIsTrusted(int $user_id): bool
+    {
+        return $user_id > 0
+            && RL_Security::userIsInGroups(
+                $user_id,
+                Params::get('request_security_level', ['Super Users'])
+            );
+    }
+
     public static function resolve(string $area, object|null $security = null): object
     {
         if (is_null($security))
@@ -193,6 +197,14 @@ class Security
             Params::get(),
             $feature . '_' . $kind,
             $kind === 'modules' ? RL_Security::DEFAULT_TRUSTED_MODULE_TYPES : []
+        );
+    }
+
+    public static function userDataOwnerIsTrusted(int $user_id): bool
+    {
+        return RL_Security::userIsInGroups(
+            $user_id,
+            Params::get('php_usergroups', ['Super Users'])
         );
     }
 
@@ -233,13 +245,5 @@ class Security
         return $feature !== 'tags' && (int) (Params::get()->{$feature . '_' . $area} ?? 2) === -1
             ? 'tags'
             : $feature;
-    }
-
-    private static function isCurrentRequestUserTrusted(): bool
-    {
-        return RL_Security::userIsInGroups(
-            RL_User::getId(),
-            Params::get('request_security_level', ['Super Users'])
-        );
     }
 }

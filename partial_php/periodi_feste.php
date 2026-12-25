@@ -13,14 +13,14 @@ $data_servizio = $_SESSION['data'] ?? null;
 //echo"</pre>";
 
 
-$inizio_invernale = $periodi_db['inverno']['data_inizio'];
-$fine_invernale = $periodi_db['inverno']['data_fine'];
-$inizio_estivo = $periodi_db['estate']['data_inizio'];
-$fine_estivo = $periodi_db['estate']['data_fine'];
-$inizio_natale = $periodi_db['natale']['data_inizio'];
-$fine_natale = $periodi_db['natale']['data_fine'];
-$inizio_pasqua = $periodi_db['pasqua']['data_inizio'];
-$fine_pasqua = $periodi_db['pasqua']['data_fine'];
+$inizio_invernale = $periodi_db['inverno']['data_inizio'] ?? null;
+$fine_invernale = $periodi_db['inverno']['data_fine'] ?? null;
+$inizio_estivo = $periodi_db['estate']['data_inizio'] ?? null;
+$fine_estivo = $periodi_db['estate']['data_fine'] ?? null;
+$inizio_natale = $periodi_db['natale']['data_inizio'] ?? null;
+$fine_natale = $periodi_db['natale']['data_fine'] ?? null;
+$inizio_pasqua = $periodi_db['pasqua']['data_inizio'] ?? null;
+$fine_pasqua = $periodi_db['pasqua']['data_fine'] ?? null;
 
 //echo $inizio_invernale . "</br>";
 //echo $fine_invernale . "</br>";

@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.23926
+ * @version         26.12.12737
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -12,13 +12,14 @@
 namespace RegularLabs\Library;
 
 defined('_JEXEC') or die;
-use Exception;
 use Joomla\CMS\Cache\CacheControllerFactoryInterface as JCacheControllerFactoryInterface;
 use Joomla\CMS\Cache\Controller\OutputController as JOutputController;
+use Joomla\CMS\Cache\Storage\FileStorage as JFileStorage;
 use Joomla\CMS\Factory as JFactory;
 use Joomla\CMS\Uri\Uri as JUri;
 use JsonSerializable;
 use Traversable;
+use ValueError;
 class Cache
 {
     static array $cache = [];
@@ -82,7 +83,7 @@ class Cache
     {
         unset(static::$cache[$this->id]);
         if ($this->use_files) {
-            $this->getFileCache()->remove($this->id);
+            $this->withFileCache(fn(JOutputController $cache) => $cache->remove($this->id));
         }
     }
     public function resetAll(): void
@@ -137,17 +138,12 @@ class Cache
     {
         return array_key_exists($this->id, static::$cache);
     }
-    /**
-     * @throws Exception
-     */
     private function getFile(): mixed
     {
         if ($this->existsMemory()) {
             return $this->getMemory();
         }
-        $data = $this->getFileCache()->get($this->id);
-        $this->setMemory($data);
-        return $data;
+        return $this->withFileCache(fn(JOutputController $cache) => $this->setMemory($cache->get($this->id)));
     }
     private function getFileCache(): JOutputController
     {
@@ -213,21 +209,32 @@ class Cache
         }
         return gettype($value);
     }
-    /**
-     * @throws Exception
-     */
     private function setFile(mixed $data): mixed
     {
         $this->setMemory($data);
         if (\RegularLabs\Library\Document::isDebug()) {
             return $data;
         }
-        $this->getFileCache()->store($data, $this->id);
+        $this->withFileCache(fn(JOutputController $cache) => $cache->store($data, $this->id));
         return $data;
     }
     private function setMemory(mixed $data): mixed
     {
         static::$cache[$this->id] = $data;
         return $data;
+    }
+    private function withFileCache(callable $operation): mixed
+    {
+        $cache = $this->getFileCache();
+        try {
+            return $operation($cache);
+        } catch (ValueError $exception) {
+            // Joomla can pass an empty path to a file operation when the cache directory cannot be created.
+            $trace = $exception->getTrace();
+            if (($trace[1]['class'] ?? null) === JFileStorage::class && in_array($trace[0]['function'] ?? null, ['fopen', 'unlink'], \true)) {
+                return null;
+            }
+            throw $exception;
+        }
     }
 }

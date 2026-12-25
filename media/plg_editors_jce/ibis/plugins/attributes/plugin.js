@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     var languageValues = {
         Afrikaans: "af",
@@ -150,7 +150,7 @@
                     var attribs = {};
                     if (node) for (var attrs = node.attributes, i = attrs.length - 1; 0 <= i; i--) {
                         var name = attrs[i].name;
-                        0 === name.indexOf("data-mce-on") ? attribs[name.replace("data-mce-", "")] = node.getAttribute(name) : "_" !== name.charAt(0) && -1 === name.indexOf("-mce-") && (attribs[name] = node.getAttribute(name));
+                        0 === name.indexOf("data-mce-on") ? attribs[name.replace("data-mce-", "")] = node.getAttribute(name) : ibis.DOM.isInternalAttribute(name) || (attribs[name] = node.getAttribute(name));
                     }
                     return attribs;
                 }(node = isRootNode(node = ed.dom.getParent(node, function(n) {
@@ -166,7 +166,7 @@
                     if (name in attribsMap) "class" == name && (value = value.replace(/\bmce-\S+\s*/g, "").replace(/\s+$/, " ").trim()), 
                     attribsMap[name] = value; else {
                         var attr = {};
-                        if ("_" === name.charAt(0) || -1 !== name.indexOf("-mce-")) return !0;
+                        if (ed.dom.isInternalAttribute(name)) return !0;
                         value && (attr[name] = value, custom.push(attr));
                     }
                 }), cm.createForm("attributes_form")), node = (each([ "title", "id" ], function(name) {
@@ -217,7 +217,9 @@
                         onsubmit: function(e) {
                             var node = ed.selection.getNode(), selection = ed.selection, data = form.submit();
                             data.custom && (each(data.custom, function(item) {
-                                data = extend(data, item);
+                                each(item, function(value, name) {
+                                    ed.dom.isInternalAttribute(name) && delete item[name];
+                                }), data = extend(data, item);
                             }), delete data.custom), each(data, function(value, name) {
                                 0 === name.indexOf("on") && (delete data[name], 
                                 ed.settings.allow_event_attributes && (data["data-mce-" + name] = value), 

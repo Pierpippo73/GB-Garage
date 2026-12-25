@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function($) {
     function toSrcSwap(ed, value) {
         return value = ed.convertURL(value), /['"<>\\]/.test(value) ? "" : "this.src='" + value + "';";
@@ -57,7 +57,7 @@
             x = 0, params = function(ed, node) {
                 for (var attrs = node.attributes, attribs = {}, i = attrs.length - 1; 0 <= i; i--) {
                     var name = attrs[i].name, value = ed.dom.getAttrib(node, name);
-                    "_" !== name.charAt(0) && -1 === name.indexOf("-mce-") && (attribs[name] = value);
+                    ed.dom.isInternalAttribute(name) || (attribs[name] = value);
                 }
                 return attribs;
             }(ed, n), $.each(params, function(key, val) {
@@ -113,7 +113,7 @@
                 "data-mce-onmouseout": out ? toSrcSwap(ed, out) : ""
             }), br = (over = ed.selection.getNode()).nextSibling, $(".uk-repeatable").each(function() {
                 var elements = $("input, select", this), key = $(elements).eq(0).val(), elements = $(elements).eq(1).val();
-                key && (args[key] = elements);
+                key && !ed.dom.isInternalAttribute(key) && (args[key] = elements);
             }), over && "IMG" == over.nodeName ? (ed.dom.setAttribs(over, args), 
             br && "BR" == br.nodeName ? (!$("#clear").is(":disabled") && "" !== $("#clear").val() || ed.dom.remove(br), 
             $("#clear").is(":disabled") || "" === $("#clear").val() || ed.dom.setStyle(br, "clear", $("#clear").val())) : $("#clear").is(":disabled") || "" === $("#clear").val() || (br = ed.dom.create("br"), 
@@ -140,7 +140,7 @@
                 $.each([ "width", "height" ], function(i, k) {
                     $("#" + k).val(img[k]).data("tmp", img[k]).removeClass("uk-edited").addClass("uk-text-muted");
                 });
-            }, img.src = src), name = Wf.sizeToFit({
+            }, img.src = ibisPopup.editor.documentBaseURI.toAbsolute(src)), name = Wf.sizeToFit({
                 width: data.width,
                 height: data.height
             }, {

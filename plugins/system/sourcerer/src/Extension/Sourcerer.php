@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.1.0
+ * @version         18.2.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -11,7 +11,10 @@
 
 namespace RegularLabs\Plugin\System\Sourcerer\Extension;
 
+use Joomla\Application\ApplicationEvents as JApplicationEvents;
+use Joomla\CMS\Application\ConsoleApplication as JConsoleApplication;
 use Joomla\Registry\Registry as JRegistry;
+use RegularLabs\Library\Application as RL_Application;
 use RegularLabs\Library\Document as RL_Document;
 use RegularLabs\Library\Html as RL_Html;
 use RegularLabs\Library\Indexer as RL_Indexer;
@@ -21,6 +24,10 @@ use RegularLabs\Library\Protect as RL_Protect;
 use RegularLabs\Plugin\System\Sourcerer\Area;
 use RegularLabs\Plugin\System\Sourcerer\ArticleSource;
 use RegularLabs\Plugin\System\Sourcerer\Clean;
+use RegularLabs\Plugin\System\Sourcerer\CliCommand\BlockedCodeReportCommand;
+use RegularLabs\Plugin\System\Sourcerer\Diagnostics;
+use RegularLabs\Plugin\System\Sourcerer\Integration\Falang;
+use RegularLabs\Plugin\System\Sourcerer\Integration\SpPageBuilder;
 use RegularLabs\Plugin\System\Sourcerer\Integration\Yootheme;
 use RegularLabs\Plugin\System\Sourcerer\Modules;
 use RegularLabs\Plugin\System\Sourcerer\Params;
@@ -28,25 +35,25 @@ use RegularLabs\Plugin\System\Sourcerer\Protect;
 use RegularLabs\Plugin\System\Sourcerer\Replace;
 use RegularLabs\Plugin\System\Sourcerer\RequestInput;
 use RegularLabs\Plugin\System\Sourcerer\Security;
-use YOOtheme\Builder as YoothemeBuilder;
 
 defined('_JEXEC') or die;
 
 final class Sourcerer extends RL_SystemPlugin
 {
     private const TRUSTED_SOURCE_EVENT_PRIORITY = PHP_INT_MAX;
-    static    $_extra_events        = [
-        'onAfterCleanModuleList'                      => 'onAfterCleanModuleList',
-        'onRegularLabsArticlesAnywherePrepareText'    => 'onRegularLabsArticlesAnywherePrepareText',
+    static       $_extra_events               = [
+        JApplicationEvents::BEFORE_EXECUTE             => 'registerConsoleCommands',
+        'onAfterCleanModuleList'                       => 'onAfterCleanModuleList',
+        'onBeforeAddonRender'                          => 'protectSpPageBuilderTextBlock',
+        'onRegularLabsArticlesAnywherePrepareText'     => 'onRegularLabsArticlesAnywherePrepareText',
         'onRegularLabsSourcererPrepareAuthoredContent' => 'onRegularLabsSourcererPrepareAuthoredContent',
         'onRegularLabsSourcererPrepareUserData'        => 'onRegularLabsSourcererPrepareUserData',
     ];
-    public    $_can_disable_by_url  = false;
-    public    $_lang_prefix         = 'SRC';
-    protected $_finalize_final_html = true;
-    protected $_index_as_guest      = true;
-    private bool $component_dispatch_complete   = false;
-    private bool $yootheme_transform_registered = false;
+    public       $_can_disable_by_url         = false;
+    public       $_lang_prefix                = 'SRC';
+    protected    $_finalize_final_html        = true;
+    protected    $_index_as_guest             = true;
+    private bool $component_dispatch_complete = false;
 
     public function init(): void
     {
@@ -66,9 +73,14 @@ final class Sourcerer extends RL_SystemPlugin
             self::TRUSTED_SOURCE_EVENT_PRIORITY
         );
         $this->getDispatcher()->addListener(
-            'onLoadTemplate',
-            $this->registerYoothemeBuilderTransform(...),
-            self::TRUSTED_SOURCE_EVENT_PRIORITY
+            'onBeforeFieldTranslation',
+            [Falang::class, 'recordArticleTranslation'],
+            PHP_INT_MIN
+        );
+        Yootheme::register(
+            $this->getDispatcher(),
+            $this->passChecks(...),
+            $this->handleAjaxResult(...)
         );
     }
 
@@ -124,6 +136,42 @@ final class Sourcerer extends RL_SystemPlugin
         );
     }
 
+    public function onRegularLabsSourcererPrepareUserData(mixed $event): void
+    {
+        if ( ! $this->passChecks() || ! is_object($event) || ! method_exists($event, 'getArguments'))
+        {
+            return;
+        }
+
+        $source = $event->getArguments()[0] ?? null;
+
+        if ( ! is_object($source) || ! is_string($source->text ?? null))
+        {
+            return;
+        }
+
+        $source->text = ArticleSource::protectUserData(
+            $source->text,
+            (int) ($source->user_id ?? 0),
+            (array) ($source->values ?? [])
+        );
+    }
+
+    public function protectSpPageBuilderTextBlock(mixed $event): void
+    {
+        if ( ! $this->passChecks() || ! RL_Document::isSite() || ! is_object($event) || ! method_exists($event, 'getArguments'))
+        {
+            return;
+        }
+
+        $addon = $event->getArguments()[0] ?? null;
+
+        if (is_object($addon))
+        {
+            Diagnostics::recordSpPageBuilderPreparation(SpPageBuilder::protectTextBlock($addon));
+        }
+    }
+
     public function protectTrustedArticleContent(mixed $event): void
     {
         if ( ! $this->passChecks() || ! is_object($event) || ! method_exists($event, 'getArguments'))
@@ -146,28 +194,7 @@ final class Sourcerer extends RL_SystemPlugin
             (bool) Params::get()->enable_in_head
         );
 
-        $this->registerYoothemeArticleTransform($context, $article);
-    }
-
-    public function onRegularLabsSourcererPrepareUserData(mixed $event): void
-    {
-        if ( ! $this->passChecks() || ! is_object($event) || ! method_exists($event, 'getArguments'))
-        {
-            return;
-        }
-
-        $source = $event->getArguments()[0] ?? null;
-
-        if ( ! is_object($source) || ! is_string($source->text ?? null))
-        {
-            return;
-        }
-
-        $source->text = ArticleSource::protectUserData(
-            $source->text,
-            (int) ($source->user_id ?? 0),
-            (array) ($source->values ?? [])
-        );
+        Yootheme::prepareArticleTransform($context, $article, $this->passChecks(...));
     }
 
     public function protectTrustedCustomModuleContent(mixed $event): void
@@ -178,6 +205,16 @@ final class Sourcerer extends RL_SystemPlugin
         }
 
         Modules::protectCustomContentFromEvent($event);
+    }
+
+    public function registerConsoleCommands(): void
+    {
+        $application = RL_Application::getCurrent();
+
+        if ($application instanceof JConsoleApplication)
+        {
+            $application->addCommand(new BlockedCodeReportCommand);
+        }
     }
 
     protected function changeDocumentBuffer(string &$buffer): bool
@@ -197,7 +234,7 @@ final class Sourcerer extends RL_SystemPlugin
         [$pre, $body, $post] = RL_Html::getBody($html);
 
         $component   = RL_Document::getComponentBuffer();
-        $diagnostics = self::getFinalOutputDiagnostics($body, $component);
+        $diagnostics = Diagnostics::forFinalOutput($body, $component);
 
         if ( ! is_null($component))
         {
@@ -245,11 +282,18 @@ final class Sourcerer extends RL_SystemPlugin
     protected function handleOnAfterInitialise(): void
     {
         RequestInput::capture();
+
+        Yootheme::captureIdentity();
     }
 
     protected function handleOnAfterRenderModule(object &$module, array &$params): void
     {
         Modules::replaceModule($module);
+    }
+
+    protected function handleOnAfterRoute(): void
+    {
+        Diagnostics::disableCaching();
     }
 
     protected function handleOnContentPrepare(
@@ -270,28 +314,10 @@ final class Sourcerer extends RL_SystemPlugin
         return false;
     }
 
-    private static function getFinalOutputDiagnostics(string $body, string|null $component): object|null
+    protected function is3rdPartyEditPage(): bool
     {
-        if ( ! RL_Input::getBool('sourcerer_diagnostics'))
-        {
-            return null;
-        }
-
-        $component_buffer = match (true)
-        {
-            is_null($component) => 'missing',
-            $component === ''   => 'empty',
-            default             => 'present',
-        };
-
-        return (object) [
-            'component_buffer'        => $component_buffer,
-            'component_exact_matches' => is_null($component) || $component === ''
-                ? 0
-                : substr_count($body, $component),
-            'component_start_markers' => substr_count($body, '<!-- START: SRC_COMPONENT -->'),
-            'component_end_markers'   => substr_count($body, '<!-- END: SRC_COMPONENT -->'),
-        ];
+        return parent::is3rdPartyEditPage()
+            || Yootheme::isActiveEditorRequest();
     }
 
     private static function processHead(string &$head, bool $enabled): void
@@ -319,6 +345,8 @@ final class Sourcerer extends RL_SystemPlugin
         {
             return false;
         }
+
+        $diagnostics = Diagnostics::forArticleField($diagnostics, $field);
 
         Replace::replace(
             $article->{$field},
@@ -354,6 +382,8 @@ final class Sourcerer extends RL_SystemPlugin
         {
             return;
         }
+
+        $diagnostics = Diagnostics::forArticleField($diagnostics, 'article_page_title');
 
         Replace::replace(
             $page_title,
@@ -392,19 +422,6 @@ final class Sourcerer extends RL_SystemPlugin
         return 'other';
     }
 
-    private function getContentDiagnostics(string $context): object|null
-    {
-        if ( ! RL_Input::getBool('sourcerer_diagnostics'))
-        {
-            return null;
-        }
-
-        return (object) [
-            'context'                     => $context,
-            'component_dispatch_complete' => $this->component_dispatch_complete,
-        ];
-    }
-
     private function prepareArticle(string $context, object &$article): void
     {
         $src_params            = Params::get();
@@ -418,14 +435,12 @@ final class Sourcerer extends RL_SystemPlugin
             && (RL_Indexer::isContext($context)
                 || in_array($context, ['com_search.search', 'com_search.search.article'], true));
 
-        $security    = $area === 'articles'
+        $security                        = $area === 'articles'
             ? Security::getForArticle($article)
             : Security::getForUntrustedArea($area);
         $security->verify_article_source = $area === 'articles';
-        $security->allow_saved_yootheme_template_php = $context === 'text'
-            && $area === 'components'
-            && Security::allowsYoothemeTemplatePhp();
-        $diagnostics = $this->getContentDiagnostics($context);
+        Yootheme::configureContentSecurity($security, $context, $area);
+        $diagnostics = Diagnostics::forContent($context, $this->component_dispatch_complete);
 
         self::replaceArticleField($article, 'description', $area, $remove, $security, $diagnostics);
         self::replaceArticleField($article, 'title', $area, $remove, $security, $diagnostics);
@@ -469,30 +484,4 @@ final class Sourcerer extends RL_SystemPlugin
         self::replaceArticleField($article, 'fulltext', $area, $remove, $security, $diagnostics);
     }
 
-    private function registerYoothemeArticleTransform(string $context, object $article): void
-    {
-        if ($context !== 'com_content.article'
-            || ! is_string($article->fulltext ?? null)
-            || ! str_starts_with($article->fulltext, '<!--'))
-        {
-            return;
-        }
-
-        $this->registerYoothemeBuilderTransform();
-    }
-
-    private function registerYoothemeBuilderTransform(): void
-    {
-        if ($this->yootheme_transform_registered
-            || ! $this->passChecks()
-            || ! function_exists('YOOtheme\\app')
-            || ! method_exists(YoothemeBuilder::class, 'addTransform'))
-        {
-            return;
-        }
-
-        $builder = \YOOtheme\app(YoothemeBuilder::class);
-        $builder->addTransform('preload', [Yootheme::class, 'protectLayout'], 0);
-        $this->yootheme_transform_registered = true;
-    }
 }

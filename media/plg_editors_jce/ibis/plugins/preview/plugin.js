@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     var DOM = ibis.DOM, counter = 0;
     ibis.PluginManager.add("preview", function(ed, url) {
@@ -21,18 +21,30 @@
                 class: "wf-editor-preview"
             }), iframe = DOM.add(preview, "iframe", {
                 frameborder: 0,
-                src: 'javascript:""',
+                sandbox: "allow-scripts allow-popups allow-popups-to-escape-sandbox",
                 id: ed.id + "_editor_preview_iframe"
             })), ed.settings.container_height || sessionStorage.getItem("wf-editor-container-height") || ifrHeight), ifrHeight = (DOM.hasClass(container, "mce-fullscreen") && (o = DOM.getViewPort().h - element.offsetHeight), 
             DOM.setStyle(preview, "height", o), DOM.setStyle(preview, "max-width", "100%"), 
             ed.settings.container_width || sessionStorage.getItem("wf-editor-container-width")), content = (ifrHeight && !DOM.hasClass(container, "mce-fullscreen") && DOM.setStyle(preview, "max-width", ifrHeight), 
             DOM.show(preview), ed.getContent());
+            function render(text, styles) {
+                var html = (html = "<!DOCTYPE html>") + '<head xmlns="http://www.w3.org/1999/xhtml">' + ('<base href="' + s.document_base_url + '" />');
+                iframe.srcdoc = html = (html = (html = html + '<meta http-equiv="X-UA-Compatible" content="IE=7" />' + '<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />') + styles + '</head><body style="margin:5px;">') + ("" + text) + "</body></html>", 
+                DOM.removeClass(container, "mce-loading");
+            }
             function update(text) {
-                var doc = iframe.contentWindow.document, css = [], html = "<!DOCTYPE html>", html = (html = (html += '<head xmlns="http://www.w3.org/1999/xhtml">') + ('<base href="' + s.document_base_url + '" />')) + '<meta http-equiv="X-UA-Compatible" content="IE=7" />' + '<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />', css = s.compress.css ? [ s.site_url + "index.php?option=com_jce&task=editor.pack&type=css&slot=preview&" + s.query ] : ed.contentCSS;
-                ibis.each(css, function(url) {
-                    html += '<link href="' + url + '" rel="stylesheet" type="text/css" />';
-                }), html = (html += '</head><body style="margin:5px;">') + text + "</body></html>", 
-                doc.open(), doc.write(html), doc.close(), DOM.removeClass(container, "mce-loading");
+                var styles = "";
+                s.compress.css ? ibis.util.XHR.send({
+                    url: s.site_url + "index.php?option=com_jce&task=editor.pack&type=css&slot=preview&" + s.query,
+                    success: function(css) {
+                        render(text, '<style type="text/css">' + css + "</style>");
+                    },
+                    error: function() {
+                        render(text, "");
+                    }
+                }) : (ibis.each(ed.contentCSS, function(url) {
+                    styles += '<link href="' + url + '" rel="stylesheet" type="text/css" />';
+                }), render(text, styles));
             }
             ibis.util.XHR.send({
                 url: s.site_url + "index.php?option=com_jce&task=plugin.display&plugin=preview&" + ibis.query,

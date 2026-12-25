@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 WfMediaAdapter.add("vimeo", {
     params: {
         width: 480,
@@ -50,7 +50,7 @@ WfMediaAdapter.add("vimeo", {
             allowfullscreen: !0
         }), $(".uk-repeatable", "#vimeo_attributes").each(function() {
             var elements = $("input, select", this), key = $(elements).eq(0).val(), elements = $(elements).eq(1).val();
-            key && (data["vimeo_" + key] = elements);
+            key && !ibisPopup.editor.dom.isInternalAttribute(key) && (data["vimeo_" + key] = elements);
         }), data;
     },
     setValues: function(data) {

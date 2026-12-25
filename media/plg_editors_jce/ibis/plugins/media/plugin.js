@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     "use strict";
     var each = ibis.each, extend = ibis.extend, Node = ibis.html.Node, VK = ibis.VK, Serializer = ibis.html.Serializer, DomParser = ibis.html.DomParser, DOM = (ibis.html.SaxParser, 
@@ -70,7 +70,7 @@
             value: value
         }), nodes;
     }
-    var sandbox_iframes_exclusions = [ "youtube.com", "youtube-nocookie.com", "youtu.be", "vimeo.com", "player.vimeo.com", "dailymotion.com", "embed.music.apple.com", "open.spotify.com", "giphy.com", "dai.ly", "codepen.io", "maps.google.com", "google.com/maps", "docs.google.com", "google.com/docs", "sheets.google.com", "google.com/sheets", "slides.google.com", "google.com/slides", "forms.google.com", "google.com/forms", "canva.com", "slideshare.net", "slides.com", "facebook.com", "instagram.com", "bandcamp.com", "calendly.com", "tiktok.com", "platform.twitter.com" ];
+    var sandbox_iframes_exclusions = [ "youtube.com", "youtube-nocookie.com", "youtu.be", "vimeo.com", "player.vimeo.com", "dailymotion.com", "embed.music.apple.com", "open.spotify.com", "giphy.com", "dai.ly", "codepen.io", "maps.google.com", "google.com/maps", "docs.google.com", "google.com/docs", "sheets.google.com", "google.com/sheets", "slides.google.com", "google.com/slides", "forms.google.com", "google.com/forms", "canva.com", "slideshare.net", "slides.com", "facebook.com", "instagram.com", "bandcamp.com", "calendly.com", "tiktok.com", "platform.twitter.com", "w.soundcloud.com" ];
     for (var y, ext, mediaProviders = {
         youtube: /youtu(\.)?be(.+)?\/(.+)/,
         vimeo: /vimeo(.+)?\/(.+)/,
@@ -334,8 +334,18 @@
                 eachNode(child, callback), callback(child);
             });
         }(html, function(node) {
-            var style;
-            "bookmark" === node.attr("data-mce-type") || node.attr("data-mce-bogus") ? node.remove() : (style = node.attr("style")) && node.attr("style", editor.dom.serializeStyle(editor.dom.parseStyle(style), node.name) || null);
+            if ("bookmark" === node.attr("data-mce-type") || node.attr("data-mce-bogus")) node.remove(); else {
+                var style = node.attr("style");
+                if (style && node.attr("style", editor.dom.serializeStyle(editor.dom.parseStyle(style), node.name) || null), 
+                "iframe" === node.name) {
+                    if (!1 === validateIframe(editor, node)) return void node.remove();
+                    updateSandbox(editor, node);
+                }
+                "object" !== node.name && "embed" !== node.name || !1 === function(editor, node, context) {
+                    var parent;
+                    return !(!isNonEditable(editor, node) && ("embed" === node.name ? !(parent = node.parent) || "object" !== parent.name && ("object" !== context || parent.parent) : !isValidElement(editor, "object") || !(context = node.attr("data") || node.attr("src") || "") || !isSupportedUrl(editor, "object", context) || "object" !== isSupportedMedia(editor, context, node.attr("type") || "", "object")));
+                }(editor, node, context) && node.remove();
+            }
         }), new Serializer(sanitizeSettings, sanitizeSchema).serialize(html);
     };
     function isResponsiveMedia(node) {
@@ -502,7 +512,7 @@
         return media && (node = parseHTML(unescape(media)), each(node, function(child) {
             var inner;
             "html" === child.name ? ((inner = new Node("#text", 3)).raw = !0, inner.value = sanitize(editor, child.value, tag), 
-            elm.append(inner)) : ((inner = new Node(child.name, 1)).shortEnded = !0, 
+            elm.append(inner)) : "embed" === child.name && "object" !== tag || ((inner = new Node(child.name, 1)).shortEnded = !0, 
             each(child.value, function(val, key) {
                 htmlSchema.isValid(inner.name, key) && inner.attr(key, val);
             }), elm.append(inner), "source" == inner.name && inner.attr("src") == elm.attr("src") && elm.attr("src", null));
@@ -657,12 +667,12 @@
             var editor;
             ed.onUpdateMedia.add(function(ed, o) {
                 o.before && o.after && isSupportedMedia(ed, o.before) && each(ed.dom.select("video.mce-object, audio.mce-object, iframe.mce-object, img.mce-object"), function(elm) {
-                    var html, src = elm.getAttribute("src");
+                    var tmp, html, src = elm.getAttribute("src");
                     "IMG" === elm.nodeName && (src = elm.getAttribute("data-mce-p-src")), 
-                    "VIDEO" !== elm.nodeName && "AUDIO" !== elm.nodeName || ((html = elm.getAttribute("data-mce-html")) && (html = ed.dom.create(elm.nodeName, {}, unescape(html)), 
-                    each(html.childNodes, function(el) {
+                    "VIDEO" !== elm.nodeName && "AUDIO" !== elm.nodeName || ((html = elm.getAttribute("data-mce-html")) && ((tmp = document.implementation.createHTMLDocument("").createElement(elm.nodeName)).innerHTML = unescape(html), 
+                    each(tmp.childNodes, function(el) {
                         "SOURCE" == el.nodeName && el.getAttribute("src") == o.before && el.setAttribute("src", o.after);
-                    }), elm.setAttribute("data-mce-html", escape(html.innerHTML))), 
+                    }), elm.setAttribute("data-mce-html", escape(tmp.innerHTML))), 
                     (html = elm.getAttribute("poster")) && html == o.before && elm.setAttribute("poster", o.after)), 
                     src == o.before && updateMedia(ed, {
                         src: o.after

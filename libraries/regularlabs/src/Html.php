@@ -2,7 +2,7 @@
 
 /**
  * @package         Regular Labs Library
- * @version         26.11.23926
+ * @version         26.12.12737
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com

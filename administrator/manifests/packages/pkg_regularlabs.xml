@@ -2,8 +2,8 @@
 <extension type="package" method="upgrade">
   <packagename>regularlabs</packagename>
   <name>PKG_REGULARLABS</name>
-  <version>26.11.23926</version>
-  <creationDate>November 2026</creationDate>
+  <version>26.12.12737</version>
+  <creationDate>December 2026</creationDate>
   <author>Regular Labs (Peter van Westen)</author>
   <authorEmail>info@regularlabs.com</authorEmail>
   <authorUrl>https://regularlabs.com</authorUrl>

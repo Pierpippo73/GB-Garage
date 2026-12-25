@@ -2,8 +2,8 @@
 <extension version="4" type="plugin" group="system" method="upgrade">
   <name>PLG_SYSTEM_SOURCERER</name>
   <description>PLG_SYSTEM_SOURCERER_DESC</description>
-  <version>18.1.0</version>
-  <creationDate>November 2026</creationDate>
+  <version>18.2.0</version>
+  <creationDate>December 2026</creationDate>
   <author>Regular Labs (Peter van Westen)</author>
   <authorEmail>info@regularlabs.com</authorEmail>
   <authorUrl>https://regularlabs.com</authorUrl>
@@ -294,6 +294,10 @@
         </field>
         <field name="tmp_path" type="Text" default="" label="SRC_TEMP_PATH" description="SRC_TEMP_PATH_DESC" hint="JDEFAULT"/>
         <field name="place_comments" type="Radio" default="1" class="btn-group rl-btn-group btn-group-md btn-group-yesno" label="RL_PLACE_HTML_COMMENTS" description="RL_PLACE_HTML_COMMENTS_DESC">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+        <field name="log_blocked_code" type="Radio" default="0" class="btn-group rl-btn-group btn-group-md btn-group-yesno" label="SRC_LOG_BLOCKED_CODE" description="SRC_LOG_BLOCKED_CODE_DESC">
           <option value="0">JNO</option>
           <option value="1">JYES</option>
         </field>

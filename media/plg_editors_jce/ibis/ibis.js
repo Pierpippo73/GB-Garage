@@ -142,15 +142,15 @@
         ibis.text = {}, ibis.caret = {}, ibis.clipboard = {}, ibis.html = {}, ibis.ui = {}, 
         ibis.util = {}, ibis.file = {}, ibis.plugins = {};
     }(window);
-    var webkit, userAgent = (nav = navigator).userAgent;
+    var userAgent = navigator.userAgent;
     function matchMediaQuery(query) {
         return "matchMedia" in window && matchMedia(query).matches;
     }
-    var Func, isTouchEnabled = 1 < navigator.maxTouchPoints, opera = window.opera && window.opera.buildNumber, android = /Android/.test(userAgent), nav = !(webkit = /WebKit/.test(userAgent)) && !opera && /MSIE/gi.test(userAgent) && /Explorer/gi.test(nav.appName) && /MSIE (\w+)\./.exec(userAgent)[1] && !webkit, gecko = !webkit && !nav && /Gecko/.test(userAgent), mac = -1 != userAgent.indexOf("Mac"), isIOS = /(iPad|iPhone)/.test(userAgent) || (isIOS = /iPad/.test(userAgent), 
+    var webkit, isTouchEnabled = 1 < navigator.maxTouchPoints, opera = window.opera && window.opera.buildNumber, android = /Android/.test(userAgent), gecko = !(webkit = /WebKit/.test(userAgent)) && /Gecko/.test(userAgent), mac = -1 != userAgent.indexOf("Mac"), isIOS = /(iPad|iPhone)/.test(userAgent) || (isIOS = /iPad/.test(userAgent), 
     hasMacLikeUserAgent = /Macintosh/.test(userAgent), isIOS) || isTouchEnabled && hasMacLikeUserAgent, hasMacLikeUserAgent = "FormData" in window && "FileReader" in window && "URL" in window && !!URL.createObjectURL, phone = matchMediaQuery("only screen and (max-device-width: 480px)") && (android || isIOS), tablet = matchMediaQuery("only screen and (min-width: 800px)") && (android || isIOS), windowsPhone = -1 != userAgent.indexOf("Windows Phone"), contentEditable = !isIOS || hasMacLikeUserAgent || 534 <= userAgent.match(/AppleWebKit\/(\d*)/)[1], count = (ibis.util.Env = {
         opera: opera,
         webkit: webkit,
-        ie: nav,
+        ie: !1,
         gecko: gecko,
         mac: mac,
         ios: isIOS,
@@ -165,10 +165,9 @@
         desktop: !phone && !tablet,
         windowsPhone: windowsPhone,
         touchEnabled: isTouchEnabled
-    }, ibis.isOpera = opera, ibis.isWebKit = webkit, ibis.isIE = nav, ibis.isIE11 = nav && /Trident\/7.0/.test(userAgent) && /rv:11.0/.test(userAgent), 
-    ibis.isIE12 = -1 != userAgent.indexOf("Edge/") && !nav && 12, ibis.isIE12 && (ibis.isWebKit = !1), 
-    ibis.isGecko = gecko, ibis.isMac = mac, ibis.isIDevice = isIOS, ibis.isAndroid = android, 
-    ibis.isIOS = isIOS, ibis.isIOS5 = isIOS && 534 <= userAgent.match(/AppleWebKit\/(\d*)/)[1], 
+    }, ibis.isOpera = opera, ibis.isWebKit = webkit, ibis.isIE = !1, ibis.isIE11 = !1, 
+    ibis.isIE12 = !1, ibis.isGecko = gecko, ibis.isMac = mac, ibis.isIDevice = isIOS, 
+    ibis.isAndroid = android, ibis.isIOS = isIOS, ibis.isIOS5 = isIOS && 534 <= userAgent.match(/AppleWebKit\/(\d*)/)[1], 
     ibis.touchEnabled = isTouchEnabled, 0), Arr = (ibis.util.Uuid = {
         uuid: function(prefix) {
             return prefix + count++ + ("s" + new Date().getTime().toString(36) + rnd() + rnd() + rnd());
@@ -342,7 +341,7 @@
         }, ibis.util.URI.parseDataUri = function(uri) {
             var type, matches;
             return uri = decodeURIComponent(uri).split(","), {
-                type: type = (matches = /data:([^;]+)/.exec(uri[0])) ? matches[1] : type,
+                type: type = (matches = /^data:([^;]+)/.exec(uri[0])) ? matches[1] : type,
                 data: uri[1]
             };
         }, ibis.util.URI.getDocumentBaseUrl = function(loc) {
@@ -487,7 +486,7 @@
             }
         };
     }(ibis), ibis.util.Quirks = function(editor) {
-        var marker, Zwsp, CaretPosition, CaretContainer, CaretWalker, VK = ibis.VK, BACKSPACE = VK.BACKSPACE, DELETE = VK.DELETE, dom = editor.dom, selection = editor.selection, settings = editor.settings, parser = editor.parser, each = ibis.each, RangeUtils = ibis.dom.RangeUtils, TreeWalker = ibis.dom.TreeWalker, mceInternalDataType = ibis.isIE ? "Text" : "URL";
+        var marker, Zwsp, CaretPosition, CaretContainer, CaretWalker, VK = ibis.VK, BACKSPACE = VK.BACKSPACE, DELETE = VK.DELETE, dom = editor.dom, selection = editor.selection, settings = editor.settings, parser = editor.parser, each = ibis.each, RangeUtils = ibis.dom.RangeUtils, TreeWalker = ibis.dom.TreeWalker;
         function setEditorCommandState(cmd, state) {
             try {
                 editor.getDoc().execCommand(cmd, !1, state);
@@ -495,12 +494,6 @@
         }
         function isDefaultPrevented(e) {
             return e.isDefaultPrevented();
-        }
-        function selectAll() {
-            editor.onKeyDown.add(function(editor, e) {
-                !isDefaultPrevented(e) && 65 == e.keyCode && VK.metaKeyPressed(e) && (e.preventDefault(), 
-                editor.execCommand("SelectAll"));
-            });
         }
         function disableBackspaceIntoATable() {
             editor.onKeyDown.add(function(editor, e) {
@@ -510,14 +503,6 @@
                     !1;
                 }
             });
-        }
-        function bodyHeight() {
-            editor.inline || (editor.contentStyles.push("body {min-height: 150px}"), 
-            editor.onClick.add(function(editor, e) {
-                "HTML" == e.target.nodeName && (ibis.isIE12 ? editor.getBody().focus() : (e = editor.selection.getRng(), 
-                editor.getBody().focus(), editor.selection.setRng(e), editor.selection.normalize(), 
-                editor.nodeChanged()));
-            }));
         }
         function selectControlElements() {
             editor.onClick.add(function(editor, e) {
@@ -861,33 +846,19 @@
             for (var i = nodes.length; i--; ) removeRuntimeStyle(nodes[i]);
         }), ibis.isIOS ? (editor.onKeyDown.add(function() {
             document.activeElement == document.body && editor.getWin().focus();
-        }), bodyHeight(), editor.onClick.add(function(editor, e) {
+        }), editor.inline || (editor.contentStyles.push("body {min-height: 150px}"), 
+        editor.onClick.add(function(editor, e) {
+            "HTML" == e.target.nodeName && (e = editor.selection.getRng(), editor.getBody().focus(), 
+            editor.selection.setRng(e), editor.selection.normalize(), editor.nodeChanged());
+        })), editor.onClick.add(function(editor, e) {
             var elm = e.target;
             do {
                 if ("A" === elm.tagName) return void e.preventDefault();
             } while (elm = elm.parentNode);
-        }), editor.contentStyles.push(".mce-content-body {-webkit-touch-callout: none}")) : selectAll()), 
-        ibis.isIE && (bodyHeight(), selectAll(), setEditorCommandState("AutoUrlDetect", !1), 
-        editor.dom.bind("dragstart", function(e) {
-            !function(e) {
-                var selectionHtml;
-                e.dataTransfer && (editor.selection.isCollapsed() && "IMG" == e.target.tagName && selection.select(e.target), 
-                0 < (selectionHtml = editor.selection.getContent()).length) && (selectionHtml = "data:text/mce-internal," + escape(editor.id) + "," + escape(selectionHtml), 
-                e.dataTransfer.setData(mceInternalDataType, selectionHtml));
-            }(e);
-        }), editor.dom.bind("dragstart", function(e) {
-            var internalContent;
-            isDefaultPrevented(e) || (internalContent = function(e) {
-                return e.dataTransfer && (e = e.dataTransfer.getData(mceInternalDataType)) && 0 <= e.indexOf("data:text/mce-internal,") ? (e = e.substr("data:text/mce-internal,".length).split(","), 
-                {
-                    id: unescape(e[0]),
-                    html: unescape(e[1])
-                }) : null;
-            }(e)) && internalContent.id != editor.id && (e.preventDefault(), e = RangeUtils.getCaretRangeFromPoint(e.x, e.y, editor.getDoc()), 
-            selection.setRng(e), e = internalContent.html, editor.queryCommandSupported("mceInsertClipboardContent") ? editor.execCommand("mceInsertClipboardContent", !1, {
-                content: e
-            }) : editor.execCommand("mceInsertContent", !1, e));
-        })), 11 <= ibis.isIE && disableBackspaceIntoATable(), ibis.isGecko && (editor.onKeyDown.add(function(editor, e) {
+        }), editor.contentStyles.push(".mce-content-body {-webkit-touch-callout: none}")) : editor.onKeyDown.add(function(editor, e) {
+            !isDefaultPrevented(e) && 65 == e.keyCode && VK.metaKeyPressed(e) && (e.preventDefault(), 
+            editor.execCommand("SelectAll"));
+        })), ibis.isGecko && (editor.onKeyDown.add(function(editor, e) {
             var previousSibling;
             isDefaultPrevented(e) || e.keyCode !== BACKSPACE || editor.getBody().getElementsByTagName("hr").length && selection.isCollapsed() && 0 === selection.getRng(!0).startOffset && (previousSibling = (editor = selection.getNode()).previousSibling, 
             "HR" == editor.nodeName ? (dom.remove(editor), e.preventDefault()) : previousSibling && previousSibling.nodeName && "hr" === previousSibling.nodeName.toLowerCase() && (dom.remove(previousSibling), 
@@ -1242,7 +1213,7 @@
     function parseDataUri(uri) {
         var type, matches;
         return uri = decodeURIComponent(uri).split(","), {
-            type: type = (matches = /data:([^;]+)/.exec(uri[0])) ? matches[1] : type,
+            type: type = (matches = /^data:([^;]+)/.exec(uri[0])) ? matches[1] : type,
             data: uri[1]
         };
     }
@@ -1815,166 +1786,6 @@
             this.elements = elements;
         };
     }(ibis), function(ibis) {
-        var cachedDocument, each = ibis.each, Entities = ibis.html.Entities, filteredClobberElements = ibis.makeMap("button,fieldset,form,iframe,img,image,input,object,output,select,textarea");
-        cachedDocument = null;
-        ibis.html.SaxParser = function(settings, schema) {
-            var self = this, doc = cachedDocument = cachedDocument || document.implementation.createHTMLDocument("parser"), form = doc.createElement("form");
-            function noop() {}
-            settings = settings || {}, self.schema = schema = schema || new ibis.html.Schema(), 
-            !1 !== settings.fix_self_closing && (settings.fix_self_closing = !0), 
-            !0 !== settings.allow_event_attributes && (settings.allow_event_attributes = !1), 
-            !1 !== settings.preserve_cdata && (settings.preserve_cdata = !0), each("comment cdata text start end pi doctype".split(" "), function(name) {
-                name && (self[name] = settings[name] || noop);
-            }), self.findEndTag = function(schema, html, startIndex) {
-                var index, matches, count = 1, shortEndedElements = schema.getShortEndedElements(), tokenRegExp = /<([!?\/])?([A-Za-z0-9\-_\:\.]+)((?:\s+[^"\'>]+(?:(?:"[^"]*")|(?:\'[^\']*\')|[^>]*))*|\/|\s+)>/g;
-                for (tokenRegExp.lastIndex = index = startIndex; matches = tokenRegExp.exec(html); ) {
-                    if (index = tokenRegExp.lastIndex, "/" === matches[1]) count--; else if (!matches[1]) {
-                        if (matches[2] in shortEndedElements) continue;
-                        count++;
-                    }
-                    if (0 === count) break;
-                }
-                return index;
-            }, self.parse = function(html, format) {
-                var matches, value, attrList, i, text, name, isInternalElement, removeInternalElements, shortEndedElements, fillAttrsMap, isShortEnded, validate, elementRule, isValidElement, attr, attribsValue, validAttributesMap, validAttributePatterns, attributesRequired, attributesDefault, attributesForced, selfClosing, tokenRegExp, attrRegExp, specialElements, attrValue, fixSelfClosing, processHtml, self = this, index = 0, stack = [], idCount = 0, decode = Entities.decode, filteredUrlAttrs = ibis.makeMap("src,href,data,background,formaction,poster,xlink:href");
-                function processEndTag(name) {
-                    for (var i, pos = stack.length; pos-- && stack[pos].name !== name; );
-                    if (0 <= pos) {
-                        for (i = stack.length - 1; pos <= i; i--) (name = stack[i]).valid && self.end(name.name);
-                        stack.length = pos;
-                    }
-                }
-                function isFilterdUrlAttribute(name) {
-                    return name in filteredUrlAttrs;
-                }
-                function processComment(value) {
-                    return "" === value || (">" === value.charAt(0) && (value = " " + value), 
-                    settings.allow_conditional_comments) || "[if" !== value.substr(0, 3).toLowerCase() ? value : " " + value;
-                }
-                function trimComments(text) {
-                    for (var sanitizedText = text; /<!--|--!?>/g.test(sanitizedText); ) sanitizedText = sanitizedText.replace(/<!--|--!?>/g, "");
-                    return sanitizedText;
-                }
-                for (format = format || "html", tokenRegExp = new RegExp("<(?:(?:!--([\\w\\W]*?)--!?>)|(?:!\\[CDATA\\[([\\w\\W]*?)\\]\\]>)|(?:![Dd][Oo][Cc][Tt][Yy][Pp][Ee]([\\w\\W]*?)>)|(?:\\?([^\\s\\/<>]+) ?([\\w\\W]*?)[?/]>)|(?:\\/([A-Za-z][A-Za-z0-9\\-_\\:\\.]*)>)|(?:([A-Za-z][A-Za-z0-9\\-_\\:\\.]*)((?:\\s+[^\"'>]+(?:(?:\"[^\"]*\")|(?:'[^']*')|[^>]*))*|\\/|\\s+)>))", "g"), 
-                attrRegExp = /([\w:\-]+)(?:\s*=\s*(?:(?:\"((?:[^\"])*)\")|(?:\'((?:[^\'])*)\')|([^>\s]+)))?/g, 
-                shortEndedElements = schema.getShortEndedElements(), selfClosing = settings.self_closing_elements || schema.getSelfClosingElements(), 
-                fillAttrsMap = schema.getBoolAttrs(), validate = settings.validate, 
-                removeInternalElements = settings.remove_internals, fixSelfClosing = settings.fix_self_closing, 
-                specialElements = schema.getSpecialElements(), processHtml = html + ">"; matches = tokenRegExp.exec(processHtml); ) {
-                    if (index < matches.index && self.text(decode(html.substr(index, matches.index - index))), 
-                    value = matches[6]) processEndTag(value = ":" === (value = value.toLowerCase()).charAt(0) ? value.substr(1) : value); else if (value = matches[7]) {
-                        if (matches.index + matches[0].length > html.length) {
-                            self.text(decode(html.substr(matches.index))), index = matches.index + matches[0].length;
-                            continue;
-                        }
-                        isShortEnded = (value = ":" === (value = value.toLowerCase()).charAt(0) ? value.substr(1) : value) in shortEndedElements, 
-                        fixSelfClosing && selfClosing[value] && 0 < stack.length && stack[stack.length - 1].name === value && processEndTag(value);
-                        var attrString, regExp = attrRegExp, attrString = matches[8];
-                        if (null !== (attrString = (regExp = regExp.exec(attrString)) && (attrString = regExp[1], 
-                        regExp = regExp[2], "string" == typeof attrString) && "data-mce-bogus" === attrString.toLowerCase() ? regExp : null)) {
-                            if ("all" === attrString) {
-                                index = self.findEndTag(schema, html, tokenRegExp.lastIndex), 
-                                tokenRegExp.lastIndex = index;
-                                continue;
-                            }
-                            isValidElement = !1;
-                        }
-                        if (!validate || (elementRule = schema.getElementRule(value))) {
-                            if (isValidElement = !0, validate && (validAttributesMap = elementRule.attributes, 
-                            validAttributePatterns = elementRule.attributePatterns), 
-                            (attribsValue = matches[8]) ? ((isInternalElement = -1 !== attribsValue.indexOf("data-mce-type")) && removeInternalElements && (isValidElement = !1), 
-                            (attrList = []).map = {}, attribsValue.replace(attrRegExp, (match, name, val, val2, val3) => (function(tagName, name, value, val2, val3) {
-                                var attrRule, i;
-                                if (value = (name = name.toLowerCase()) in fillAttrsMap ? name : decode(value || val2 || val3 || ""), 
-                                validate && !isInternalElement && !(0 < name.indexOf("-")) && 0 !== name.indexOf("aria-")) {
-                                    if (!settings.allow_event_attributes && 0 == name.indexOf("on")) return;
-                                    if (!(attrRule = validAttributesMap[name]) && validAttributePatterns) {
-                                        for (i = validAttributePatterns.length; i-- && !(attrRule = validAttributePatterns[i]).pattern.test(name); );
-                                        -1 === i && (attrRule = null);
-                                    }
-                                    if (!attrRule) return;
-                                    if (attrRule.validValues && !(value in attrRule.validValues)) return;
-                                }
-                                if (!(("name" === name || "id" === name) && tagName in filteredClobberElements && (value in doc || value in form)) && (!isFilterdUrlAttribute(name) || ibis.util.URI.isDomSafe(value, tagName, settings))) {
-                                    if (isInternalElement) {
-                                        if (isFilterdUrlAttribute(name)) return;
-                                        if (0 == name.indexOf("on") && !settings.allow_event_attributes) return;
-                                    }
-                                    attrList.map[name] = value, attrList.push({
-                                        name: name,
-                                        value: value
-                                    });
-                                }
-                            }(value, name, val, val2, val3), ""))) : (attrList = []).map = {}, 
-                            validate && !isInternalElement) {
-                                if (attributesRequired = elementRule.attributesRequired, 
-                                attributesDefault = elementRule.attributesDefault, 
-                                attributesForced = elementRule.attributesForced, 
-                                elementRule.removeEmptyAttrs && !attrList.length && (isValidElement = !1), 
-                                attributesForced) for (i = attributesForced.length; i--; ) name = (attr = attributesForced[i]).name, 
-                                "{$uid}" === (attrValue = attr.value) && (attrValue = "mce_" + idCount++), 
-                                attrList.map[name] = attrValue, attrList.push({
-                                    name: name,
-                                    value: attrValue
-                                });
-                                if (attributesDefault) for (i = attributesDefault.length; i--; ) (name = (attr = attributesDefault[i]).name) in attrList.map || ("{$uid}" === (attrValue = attr.value) && (attrValue = "mce_" + idCount++), 
-                                attrList.map[name] = attrValue, attrList.push({
-                                    name: name,
-                                    value: attrValue
-                                }));
-                                if (attributesRequired) {
-                                    for (i = attributesRequired.length; i-- && !(attributesRequired[i] in attrList.map); );
-                                    -1 === i && (isValidElement = !1);
-                                }
-                                if (attr = attrList.map["data-mce-bogus"]) {
-                                    if ("all" === attr) {
-                                        index = self.findEndTag(schema, html, tokenRegExp.lastIndex), 
-                                        tokenRegExp.lastIndex = index;
-                                        continue;
-                                    }
-                                    isValidElement = !1;
-                                }
-                            }
-                            isValidElement && self.start(value, attrList, isShortEnded);
-                        } else isValidElement = !1;
-                        if ((regExp = specialElements[value]) && "title" != value && "textarea" != value) {
-                            regExp.lastIndex = index = matches.index + matches[0].length, 
-                            index = (matches = regExp.exec(html)) ? (isValidElement && (text = html.substr(index, matches.index - index)), 
-                            matches.index + matches[0].length) : (text = html.substr(index), 
-                            html.length), isValidElement && (0 < text.length && self.text(text, !0), 
-                            self.end(value)), tokenRegExp.lastIndex = index;
-                            continue;
-                        }
-                        isShortEnded || (attribsValue && attribsValue.indexOf("/") == attribsValue.length - 1 ? isValidElement && self.end(value) : stack.push({
-                            name: value,
-                            valid: isValidElement
-                        }));
-                    } else if (value = matches[1]) self.comment(trimComments(processComment(value))); else if (value = matches[2]) {
-                        if (!("xml" === format || settings.preserve_cdata || 0 < stack.length && schema.isValidChild(stack[stack.length - 1].name, "#cdata"))) {
-                            index = function(value, startIndex) {
-                                var startTag = value || "", isBogus = 0 !== startTag.indexOf("--"), endIndex = function(html, isBogus, startIndex) {
-                                    var endIfIndex, lcHtml = html.toLowerCase();
-                                    return -1 !== lcHtml.indexOf("[if ", startIndex) && function(html, startIndex) {
-                                        return /^\s*\[if [\w\W]+\]>.*<!\[endif\](--!?)?>/.test(html.substr(startIndex));
-                                    }(lcHtml, startIndex) ? (endIfIndex = lcHtml.indexOf("[endif]", startIndex), 
-                                    lcHtml.indexOf(">", endIfIndex)) : isBogus ? -1 !== (endIfIndex = lcHtml.indexOf(">", startIndex)) ? endIfIndex : lcHtml.length : ((isBogus = /--!?>/).lastIndex = startIndex, 
-                                    (endIfIndex = isBogus.exec(html)) ? endIfIndex.index + endIfIndex[0].length : lcHtml.length);
-                                }(value, isBogus, startIndex);
-                                return value = value.substr(startIndex, endIndex - startIndex), 
-                                value = processComment(isBogus ? startTag + value : value), 
-                                endIndex + 1;
-                            }("", matches.index + 2), tokenRegExp.lastIndex = index;
-                            continue;
-                        }
-                        self.cdata(trimComments(value));
-                    } else (value = matches[3]) ? self.doctype(value) : (value = matches[4]) && self.pi(value, matches[5]);
-                    index = matches.index + matches[0].length;
-                }
-                for (index < html.length && self.text(decode(html.substr(index))), 
-                i = stack.length - 1; 0 <= i; i--) (value = stack[i]).valid && self.end(value.name);
-            };
-        };
-    }(ibis), function(ibis) {
         var whiteSpaceRegExp = /^[ \t\r\n]*$/, typeLookup = {
             "#text": 3,
             "#comment": 8,
@@ -2352,8 +2163,8 @@
             }
         };
     }(ibis);
-    const entries = Object.entries, setPrototypeOf = Object.setPrototypeOf, isFrozen = Object.isFrozen, getPrototypeOf = Object.getPrototypeOf, getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-    let freeze = Object.freeze, seal = Object.seal, create$1 = Object.create, _ref = "undefined" != typeof Reflect && Reflect, apply = _ref.apply, construct = _ref.construct;
+    const entries = Object.entries, objectKeys = Object.keys, setPrototypeOf = Object.setPrototypeOf, isFrozen = Object.isFrozen, getPrototypeOf = Object.getPrototypeOf, getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+    let freeze = Object.freeze, seal = Object.seal, create$1 = Object.create, apply = (phone = "undefined" != typeof Reflect && Reflect).apply, construct = phone.construct;
     freeze = freeze || function(x) {
         return x;
     }, seal = seal || function(x) {
@@ -2365,17 +2176,20 @@
         for (var _len2 = arguments.length, args = new Array(1 < _len2 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) args[_key2 - 1] = arguments[_key2];
         return new Func(...args);
     };
-    function typeErrorCreate() {
-        for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++) args[_key4] = arguments[_key4];
-        return construct(Func, args);
+    function regExpTest(regExp, value) {
+        return regExp instanceof RegExp && (regExp.lastIndex = 0), apply(regExpTestRaw, regExp, [ value ]);
     }
-    const arrayForEach = unapply(Array.prototype.forEach), arrayLastIndexOf = unapply(Array.prototype.lastIndexOf), arrayPop = unapply(Array.prototype.pop), arrayPush = unapply(Array.prototype.push), arraySplice = unapply(Array.prototype.splice), arrayIsArray = Array.isArray, stringToLowerCase = unapply(String.prototype.toLowerCase), stringToString = unapply(String.prototype.toString), stringMatch = unapply(String.prototype.match), stringReplace = unapply(String.prototype.replace), stringIndexOf = unapply(String.prototype.indexOf), stringTrim = unapply(String.prototype.trim), numberToString = unapply(Number.prototype.toString), booleanToString = unapply(Boolean.prototype.toString), bigintToString = "undefined" == typeof BigInt ? null : unapply(BigInt.prototype.toString), symbolToString = "undefined" == typeof Symbol ? null : unapply(Symbol.prototype.toString), objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty), objectToString = unapply(Object.prototype.toString), regExpTest = unapply(RegExp.prototype.test);
-    Func = TypeError;
+    const arrayForEach = unapply(Array.prototype.forEach), arrayLastIndexOf = unapply(Array.prototype.lastIndexOf), arrayPop = unapply(Array.prototype.pop), arrayPush = unapply(Array.prototype.push), arraySlice = unapply(Array.prototype.slice), arraySplice = unapply(Array.prototype.splice), arrayIsArray = Array.isArray, setCreate = unconstruct(Set), setAdd = unapply(Set.prototype.add), setHas = unapply(Set.prototype.has), setDelete = unapply(Set.prototype.delete), mapCreate = unconstruct(Map), mapGet = unapply(Map.prototype.get), mapSet = unapply(Map.prototype.set), stringToLowerCase = unapply(String.prototype.toLowerCase), stringToString = unapply(String.prototype.toString), stringMatch = unapply(String.prototype.match), stringReplace = unapply(String.prototype.replace), stringIndexOf = unapply(String.prototype.indexOf), stringTrim = unapply(String.prototype.trim), numberToString = unapply(Number.prototype.toString), booleanToString = unapply(Boolean.prototype.toString), bigintToString = "undefined" == typeof BigInt ? null : unapply(BigInt.prototype.toString), symbolToString = "undefined" == typeof Symbol ? null : unapply(Symbol.prototype.toString), objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty), objectToString = unapply(Object.prototype.toString), regExpTestRaw = RegExp.prototype.test, typeErrorCreate = unconstruct(TypeError);
     function unapply(func) {
         return function(thisArg) {
-            thisArg instanceof RegExp && (thisArg.lastIndex = 0);
             for (var _len3 = arguments.length, args = new Array(1 < _len3 ? _len3 - 1 : 0), _key3 = 1; _key3 < _len3; _key3++) args[_key3 - 1] = arguments[_key3];
             return apply(func, thisArg, args);
+        };
+    }
+    function unconstruct(Func) {
+        return function() {
+            for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++) args[_key4] = arguments[_key4];
+            return construct(Func, args);
         };
     }
     function addToSet(set, array, argument_2) {
@@ -2401,7 +2215,10 @@
                 if (null != t) {
                     var e, n, i, u, a = [], f = !0, o = !1;
                     try {
-                        if (i = (t = t.call(r)).next, 0 !== l) for (;!(f = (e = i.call(t)).done) && (a.push(e.value), 
+                        if (i = (t = t.call(r)).next, 0 === l) {
+                            if (Object(t) !== t) return;
+                            f = !1;
+                        } else for (;!(f = (e = i.call(t)).done) && (a.push(e.value), 
                         a.length !== l); f = !0);
                     } catch (r) {
                         o = !0, n = r;
@@ -2426,6 +2243,12 @@
             }(r) : r && "object" == typeof r && r.constructor === Object ? newObject[e] = clone(r) : newObject[e] = r);
         }
         return newObject;
+    }
+    function cloneSet(set) {
+        var newSet = create$1(null), keys = objectKeys(set);
+        let l = keys.length;
+        for (;l--; ) newSet[keys[l]] = set[keys[l]];
+        return newSet;
     }
     function lookupGetter(object, prop) {
         for (;null !== object; ) {
@@ -2454,43 +2277,77 @@
         };
     }
     function _resolveSetOption(cfg, key, fallback, options) {
-        return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? clone(options.base) : {}, cfg[key], options.transform) : fallback;
+        return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? cloneSet(options.base) : {}, cfg[key], options.transform) : fallback;
     }
-    const html$1 = freeze([ "a", "abbr", "acronym", "address", "area", "article", "aside", "audio", "b", "bdi", "bdo", "big", "blink", "blockquote", "body", "br", "button", "canvas", "caption", "center", "cite", "code", "col", "colgroup", "content", "data", "datalist", "dd", "decorator", "del", "details", "dfn", "dialog", "dir", "div", "dl", "dt", "element", "em", "fieldset", "figcaption", "figure", "font", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hgroup", "hr", "html", "i", "img", "input", "ins", "kbd", "label", "legend", "li", "main", "map", "mark", "marquee", "menu", "menuitem", "meter", "nav", "nobr", "ol", "optgroup", "option", "output", "p", "picture", "pre", "progress", "q", "rp", "rt", "ruby", "s", "samp", "search", "section", "select", "shadow", "slot", "small", "source", "spacer", "span", "strike", "strong", "style", "sub", "summary", "sup", "table", "tbody", "td", "template", "textarea", "tfoot", "th", "thead", "time", "tr", "track", "tt", "u", "ul", "var", "video", "wbr" ]), svg$1 = freeze([ "svg", "a", "altglyph", "altglyphdef", "altglyphitem", "animatecolor", "animatemotion", "animatetransform", "circle", "clippath", "defs", "desc", "ellipse", "enterkeyhint", "exportparts", "filter", "font", "g", "glyph", "glyphref", "hkern", "image", "inputmode", "line", "lineargradient", "marker", "mask", "metadata", "mpath", "part", "path", "pattern", "polygon", "polyline", "radialgradient", "rect", "stop", "style", "switch", "symbol", "text", "textpath", "title", "tref", "tspan", "view", "vkern" ]), svgFilters = freeze([ "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB", "feFuncG", "feFuncR", "feGaussianBlur", "feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset", "fePointLight", "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence" ]), svgDisallowed = freeze([ "animate", "color-profile", "cursor", "discard", "font-face", "font-face-format", "font-face-name", "font-face-src", "font-face-uri", "foreignobject", "hatch", "hatchpath", "mesh", "meshgradient", "meshpatch", "meshrow", "missing-glyph", "script", "set", "solidcolor", "unknown", "use" ]), mathMl$1 = freeze([ "math", "menclose", "merror", "mfenced", "mfrac", "mglyph", "mi", "mlabeledtr", "mmultiscripts", "mn", "mo", "mover", "mpadded", "mphantom", "mroot", "mrow", "ms", "mspace", "msqrt", "mstyle", "msub", "msup", "msubsup", "mtable", "mtd", "mtext", "mtr", "munder", "munderover", "mprescripts" ]), mathMlDisallowed = freeze([ "maction", "maligngroup", "malignmark", "mlongdiv", "mscarries", "mscarry", "msgroup", "mstack", "msline", "msrow", "semantics", "annotation", "annotation-xml", "mprescripts", "none" ]), text = freeze([ "#text" ]), html = freeze([ "accept", "action", "align", "alt", "autocapitalize", "autocomplete", "autopictureinpicture", "autoplay", "background", "bgcolor", "border", "capture", "cellpadding", "cellspacing", "checked", "cite", "class", "clear", "color", "cols", "colspan", "command", "commandfor", "controls", "controlslist", "coords", "crossorigin", "datetime", "decoding", "default", "dir", "disabled", "disablepictureinpicture", "disableremoteplayback", "download", "draggable", "enctype", "enterkeyhint", "exportparts", "face", "for", "headers", "height", "hidden", "high", "href", "hreflang", "id", "inert", "inputmode", "integrity", "ismap", "kind", "label", "lang", "list", "loading", "loop", "low", "max", "maxlength", "media", "method", "min", "minlength", "multiple", "muted", "name", "nonce", "noshade", "novalidate", "nowrap", "open", "optimum", "part", "pattern", "placeholder", "playsinline", "popover", "popovertarget", "popovertargetaction", "poster", "preload", "pubdate", "radiogroup", "readonly", "rel", "required", "rev", "reversed", "role", "rows", "rowspan", "spellcheck", "scope", "selected", "shape", "size", "sizes", "slot", "span", "srclang", "start", "src", "srcset", "step", "style", "summary", "tabindex", "title", "translate", "type", "usemap", "valign", "value", "width", "wrap", "xmlns" ]), svg = freeze([ "accent-height", "accumulate", "additive", "alignment-baseline", "amplitude", "ascent", "attributename", "attributetype", "azimuth", "basefrequency", "baseline-shift", "begin", "bias", "by", "class", "clip", "clippathunits", "clip-path", "clip-rule", "color", "color-interpolation", "color-interpolation-filters", "color-profile", "color-rendering", "cx", "cy", "d", "dx", "dy", "diffuseconstant", "direction", "display", "divisor", "dur", "edgemode", "elevation", "end", "exponent", "fill", "fill-opacity", "fill-rule", "filter", "filterunits", "flood-color", "flood-opacity", "font-family", "font-size", "font-size-adjust", "font-stretch", "font-style", "font-variant", "font-weight", "fx", "fy", "g1", "g2", "glyph-name", "glyphref", "gradientunits", "gradienttransform", "height", "href", "id", "image-rendering", "in", "in2", "intercept", "k", "k1", "k2", "k3", "k4", "kerning", "keypoints", "keysplines", "keytimes", "lang", "lengthadjust", "letter-spacing", "kernelmatrix", "kernelunitlength", "lighting-color", "local", "marker-end", "marker-mid", "marker-start", "markerheight", "markerunits", "markerwidth", "maskcontentunits", "maskunits", "max", "mask", "mask-type", "media", "method", "mode", "min", "name", "numoctaves", "offset", "operator", "opacity", "order", "orient", "orientation", "origin", "overflow", "paint-order", "path", "pathlength", "patterncontentunits", "patterntransform", "patternunits", "points", "preservealpha", "preserveaspectratio", "primitiveunits", "r", "rx", "ry", "radius", "refx", "refy", "repeatcount", "repeatdur", "restart", "result", "rotate", "scale", "seed", "shape-rendering", "slope", "specularconstant", "specularexponent", "spreadmethod", "startoffset", "stddeviation", "stitchtiles", "stop-color", "stop-opacity", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke", "stroke-width", "style", "surfacescale", "systemlanguage", "tabindex", "tablevalues", "targetx", "targety", "transform", "transform-origin", "text-anchor", "text-decoration", "text-rendering", "textlength", "type", "u1", "u2", "unicode", "values", "viewbox", "visibility", "version", "vert-adv-y", "vert-origin-x", "vert-origin-y", "width", "word-spacing", "wrap", "writing-mode", "xchannelselector", "ychannelselector", "x", "x1", "x2", "xmlns", "y", "y1", "y2", "z", "zoomandpan" ]), mathMl = freeze([ "accent", "accentunder", "align", "bevelled", "close", "columnalign", "columnlines", "columnspacing", "columnspan", "denomalign", "depth", "dir", "display", "displaystyle", "encoding", "fence", "frame", "height", "href", "id", "largeop", "length", "linethickness", "lquote", "lspace", "mathbackground", "mathcolor", "mathsize", "mathvariant", "maxsize", "minsize", "movablelimits", "notation", "numalign", "open", "rowalign", "rowlines", "rowspacing", "rowspan", "rspace", "rquote", "scriptlevel", "scriptminsize", "scriptsizemultiplier", "selection", "separator", "separators", "stretchy", "subscriptshift", "supscriptshift", "symmetric", "voffset", "width", "xmlns" ]), xml = freeze([ "xlink:href", "xml:id", "xlink:title", "xml:space", "xmlns:xlink" ]), MUSTACHE_EXPR = seal(/{{[\w\W]*|^[\w\W]*}}/g), ERB_EXPR = seal(/<%[\w\W]*|^[\w\W]*%>/g), TMPLIT_EXPR = seal(/\${[\w\W]*/g), DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/), ARIA_ATTR = seal(/^aria-[\-\w]+$/), IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i), IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i), ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g), DOCTYPE_NAME = seal(/^html$/i), CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i), ELEMENT_MARKUP_PROBE = seal(/<[/\w!]/g), COMMENT_MARKUP_PROBE = seal(/<[/\w]/g), FALLBACK_TAG_CLOSE = seal(/<\/no(script|embed|frames)/i), SELF_CLOSING_TAG = seal(/\/>/i), NODE_TYPE = {
+    function _resolveObjectOption(cfg, key, fallback) {
+        return (cfg = objectHasOwnProperty(cfg, key) ? cfg[key] : void 0) && "object" == typeof cfg ? clone(cfg) : fallback;
+    }
+    const html$1 = freeze([ "a", "abbr", "acronym", "address", "area", "article", "aside", "audio", "b", "bdi", "bdo", "big", "blink", "blockquote", "body", "br", "button", "canvas", "caption", "center", "cite", "code", "col", "colgroup", "content", "data", "datalist", "dd", "decorator", "del", "details", "dfn", "dialog", "dir", "div", "dl", "dt", "element", "em", "fieldset", "figcaption", "figure", "font", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hgroup", "hr", "html", "i", "img", "input", "ins", "kbd", "label", "legend", "li", "main", "map", "mark", "marquee", "menu", "menuitem", "meter", "nav", "nobr", "ol", "optgroup", "option", "output", "p", "picture", "pre", "progress", "q", "rp", "rt", "ruby", "s", "samp", "search", "section", "select", "shadow", "slot", "small", "source", "spacer", "span", "strike", "strong", "style", "sub", "summary", "sup", "table", "tbody", "td", "template", "textarea", "tfoot", "th", "thead", "time", "tr", "track", "tt", "u", "ul", "var", "video", "wbr" ]), svg$1 = freeze([ "svg", "a", "altglyph", "altglyphdef", "altglyphitem", "animatecolor", "animatemotion", "animatetransform", "circle", "clippath", "defs", "desc", "ellipse", "filter", "font", "g", "glyph", "glyphref", "hkern", "image", "line", "lineargradient", "marker", "mask", "metadata", "mpath", "path", "pattern", "polygon", "polyline", "radialgradient", "rect", "stop", "style", "switch", "symbol", "text", "textpath", "title", "tref", "tspan", "view", "vkern" ]), svgFilters = freeze([ "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB", "feFuncG", "feFuncR", "feGaussianBlur", "feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset", "fePointLight", "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence" ]), svgDisallowed = freeze([ "animate", "color-profile", "cursor", "discard", "font-face", "font-face-format", "font-face-name", "font-face-src", "font-face-uri", "foreignobject", "hatch", "hatchpath", "mesh", "meshgradient", "meshpatch", "meshrow", "missing-glyph", "script", "set", "solidcolor", "unknown", "use" ]), mathMl$1 = freeze([ "math", "menclose", "merror", "mfenced", "mfrac", "mglyph", "mi", "mlabeledtr", "mmultiscripts", "mn", "mo", "mover", "mpadded", "mphantom", "mroot", "mrow", "ms", "mspace", "msqrt", "mstyle", "msub", "msup", "msubsup", "mtable", "mtd", "mtext", "mtr", "munder", "munderover", "mprescripts" ]), mathMlDisallowed = freeze([ "maction", "maligngroup", "malignmark", "mlongdiv", "mscarries", "mscarry", "msgroup", "mstack", "msline", "msrow", "semantics", "annotation", "annotation-xml", "mprescripts", "none" ]), text = freeze([ "#text" ]), html = freeze([ "accept", "action", "align", "alt", "autocapitalize", "autocomplete", "autopictureinpicture", "autoplay", "background", "bgcolor", "border", "capture", "cellpadding", "cellspacing", "checked", "cite", "class", "clear", "color", "cols", "colspan", "command", "commandfor", "controls", "controlslist", "coords", "crossorigin", "datetime", "decoding", "default", "dir", "disabled", "disablepictureinpicture", "disableremoteplayback", "download", "draggable", "enctype", "enterkeyhint", "exportparts", "face", "for", "headers", "height", "hidden", "high", "href", "hreflang", "id", "inert", "inputmode", "integrity", "ismap", "kind", "label", "lang", "list", "loading", "loop", "low", "max", "maxlength", "media", "method", "min", "minlength", "multiple", "muted", "name", "nonce", "noshade", "novalidate", "nowrap", "open", "optimum", "part", "pattern", "placeholder", "playsinline", "popover", "popovertarget", "popovertargetaction", "poster", "preload", "pubdate", "radiogroup", "readonly", "rel", "required", "rev", "reversed", "role", "rows", "rowspan", "spellcheck", "scope", "selected", "shape", "size", "sizes", "slot", "span", "srclang", "start", "src", "srcset", "step", "style", "summary", "tabindex", "title", "translate", "type", "usemap", "valign", "value", "width", "wrap", "xmlns" ]), svg = freeze([ "accent-height", "accumulate", "additive", "alignment-baseline", "amplitude", "ascent", "attributename", "attributetype", "azimuth", "basefrequency", "baseline-shift", "begin", "bias", "by", "class", "clip", "clippathunits", "clip-path", "clip-rule", "color", "color-interpolation", "color-interpolation-filters", "color-profile", "color-rendering", "cx", "cy", "d", "dx", "dy", "diffuseconstant", "direction", "display", "divisor", "dominant-baseline", "dur", "edgemode", "elevation", "end", "exponent", "fill", "fill-opacity", "fill-rule", "filter", "filterunits", "flood-color", "flood-opacity", "font-family", "font-size", "font-size-adjust", "font-stretch", "font-style", "font-variant", "font-weight", "fx", "fy", "g1", "g2", "glyph-name", "glyphref", "gradientunits", "gradienttransform", "height", "href", "id", "image-rendering", "in", "in2", "intercept", "k", "k1", "k2", "k3", "k4", "kerning", "keypoints", "keysplines", "keytimes", "lang", "lengthadjust", "letter-spacing", "kernelmatrix", "kernelunitlength", "lighting-color", "local", "marker-end", "marker-mid", "marker-start", "markerheight", "markerunits", "markerwidth", "maskcontentunits", "maskunits", "max", "mask", "mask-type", "media", "method", "mode", "min", "name", "numoctaves", "offset", "operator", "opacity", "order", "orient", "orientation", "origin", "overflow", "paint-order", "path", "pathlength", "patterncontentunits", "patterntransform", "patternunits", "pointer-events", "points", "preservealpha", "preserveaspectratio", "primitiveunits", "r", "rx", "ry", "radius", "refx", "refy", "repeatcount", "repeatdur", "restart", "result", "rotate", "scale", "seed", "shape-rendering", "slope", "specularconstant", "specularexponent", "spreadmethod", "startoffset", "stddeviation", "stitchtiles", "stop-color", "stop-opacity", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke", "stroke-width", "style", "surfacescale", "systemlanguage", "tabindex", "tablevalues", "targetx", "targety", "transform", "transform-origin", "text-anchor", "text-decoration", "text-orientation", "text-rendering", "textlength", "type", "u1", "u2", "unicode", "values", "vector-effect", "viewbox", "visibility", "version", "vert-adv-y", "vert-origin-x", "vert-origin-y", "width", "word-spacing", "wrap", "writing-mode", "xchannelselector", "ychannelselector", "x", "x1", "x2", "xmlns", "y", "y1", "y2", "z", "zoomandpan" ]), mathMl = freeze([ "accent", "accentunder", "align", "bevelled", "close", "columnalign", "columnlines", "columnspacing", "columnspan", "denomalign", "depth", "dir", "display", "displaystyle", "encoding", "fence", "frame", "height", "href", "id", "largeop", "length", "linethickness", "lquote", "lspace", "mathbackground", "mathcolor", "mathsize", "mathvariant", "maxsize", "minsize", "movablelimits", "notation", "numalign", "open", "rowalign", "rowlines", "rowspacing", "rowspan", "rspace", "rquote", "scriptlevel", "scriptminsize", "scriptsizemultiplier", "selection", "separator", "separators", "stretchy", "subscriptshift", "supscriptshift", "symmetric", "voffset", "width", "xmlns" ]), xml = freeze([ "xlink:href", "xml:id", "xlink:title", "xml:space", "xmlns:xlink" ]), MUSTACHE_EXPR = seal(/{{[\w\W]*|^[\w\W]*}}/g), ERB_EXPR = seal(/<%[\w\W]*|^[\w\W]*%>/g), TMPLIT_EXPR = seal(/\${[\w\W]*/g), TMPL_MARKER = seal(/{{|}}|\${|<%|%>/), NON_WHITESPACE = seal(/[^\t\n\f\r ]/), NUL = seal(/\u0000/g), DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/), ARIA_ATTR = seal(/^aria-[\-\w]+$/), IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i), IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i), ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g), DOCTYPE_NAME = seal(/^html$/i), CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i), ELEMENT_MARKUP_PROBE = seal(/<[/\w!]/g), COMMENT_MARKUP_PROBE = seal(/<[/\w]/g), COMMENT_UNSAFE = seal(/<[/\w]|^-?>|--!?>|<!-$/g), FALLBACK_TAG_CLOSE = seal(/<\/no(script|embed|frames)/i), SELF_CLOSING_TAG = seal(/\/>/i), ATTR_VALUE_BREAKOUT = seal(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i), LEADING_WHITESPACE = seal(/^[\r\n\t ]+/), NODE_TYPE = {
         element: 1,
-        attribute: 2,
         text: 3,
-        cdataSection: 4,
-        entityReference: 5,
-        entityNode: 6,
         processingInstruction: 7,
         comment: 8,
         document: 9,
-        documentType: 10,
-        documentFragment: 11,
-        notation: 12
-    };
-    var mouseEventRe, deprecated, purify = function createDOMPurify(argument_0) {
+        documentFragment: 11
+    }, LITERAL_TEXT_ELEMENTS = freeze(addToSet({}, [ "style", "script", "xmp", "iframe", "noembed", "noframes", "plaintext", "noscript" ])), ESCAPABLE_TEXT_ELEMENTS = freeze(addToSet({}, [ "textarea", "title" ])), VOID_ELEMENTS = freeze(addToSet({}, [ "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input", "keygen", "link", "meta", "param", "source", "track", "wbr" ]));
+    var mouseEventRe, deprecated, purify_default = function createDOMPurify(argument_0) {
         argument_0 = 0 < arguments.length && void 0 !== argument_0 ? argument_0 : "undefined" == typeof window ? null : window;
         const DOMPurify = root => createDOMPurify(root);
-        if (DOMPurify.version = "3.4.11", DOMPurify.removed = [], !argument_0 || !argument_0.document || argument_0.document.nodeType !== NODE_TYPE.document || !argument_0.Element) return DOMPurify.isSupported = !1, 
+        if (DOMPurify.version = "3.5.0", DOMPurify.removed = [], !argument_0 || !argument_0.document || argument_0.document.nodeType !== NODE_TYPE.document || !argument_0.Element) return DOMPurify.isSupported = !1, 
         DOMPurify;
         let document = argument_0.document;
-        const originalDocument = document, currentScript = originalDocument.currentScript, HTMLTemplateElement = (argument_0.DocumentFragment, 
-        argument_0.HTMLTemplateElement), Node = argument_0.Node, Element = argument_0.Element, NodeFilter = argument_0.NodeFilter, _window$NamedNodeMap = argument_0.NamedNodeMap, DOMParser = (void 0 !== _window$NamedNodeMap || argument_0.NamedNodeMap || argument_0.MozNamedAttrMap, 
-        argument_0.HTMLFormElement, argument_0.DOMParser), trustedTypes = argument_0.trustedTypes, cloneNode = lookupGetter(argument_0 = Element.prototype, "cloneNode"), remove = lookupGetter(argument_0, "remove"), getNextSibling = lookupGetter(argument_0, "nextSibling"), getChildNodes = lookupGetter(argument_0, "childNodes"), getParentNode = lookupGetter(argument_0, "parentNode"), getShadowRoot = lookupGetter(argument_0, "shadowRoot"), getAttributes = lookupGetter(argument_0, "attributes"), getNodeType = Node && Node.prototype ? lookupGetter(Node.prototype, "nodeType") : null, getNodeName = Node && Node.prototype ? lookupGetter(Node.prototype, "nodeName") : null;
+        const originalDocument = document, currentScript = originalDocument.currentScript, HTMLTemplateElement = argument_0.HTMLTemplateElement, Node = argument_0.Node, Element = argument_0.Element, NodeFilter = argument_0.NodeFilter, DOMParser = argument_0.DOMParser, trustedTypes = argument_0.trustedTypes;
+        function _readNamespaceURI(element) {
+            return getNamespaceURI ? getNamespaceURI(element) : element.namespaceURI;
+        }
+        function _readNodeName(node) {
+            return getNodeName ? getNodeName(node) : node.nodeName;
+        }
+        const cloneNode = lookupGetter(argument_0 = Element.prototype, "cloneNode"), remove = lookupGetter(argument_0, "remove"), removeChild = lookupGetter(argument_0, "removeChild"), removeAttributeNode = lookupGetter(argument_0, "removeAttributeNode"), getNextSibling = lookupGetter(argument_0, "nextSibling"), getChildNodes = lookupGetter(argument_0, "childNodes"), getParentNode = lookupGetter(argument_0, "parentNode"), getShadowRoot = lookupGetter(argument_0, "shadowRoot"), getAttributes = lookupGetter(argument_0, "attributes"), getNodeType = Node && Node.prototype ? lookupGetter(Node.prototype, "nodeType") : null, getNodeName = Node && Node.prototype ? lookupGetter(Node.prototype, "nodeName") : null, getOwnerDocument = Node && Node.prototype ? lookupGetter(Node.prototype, "ownerDocument") : null, _readNodeType = function(node) {
+            return getNodeType ? getNodeType(node) : node.nodeType;
+        }, getNamespaceURI = function(object) {
+            for (;null !== object; ) {
+                var desc = getOwnPropertyDescriptor(object, "namespaceURI");
+                if (desc) return desc.get ? unapply(desc.get) : null;
+                object = getPrototypeOf(object);
+            }
+            return null;
+        }(argument_0);
         "function" == typeof HTMLTemplateElement && (argument_0 = document.createElement("template")).content && argument_0.content.ownerDocument && (document = argument_0.content.ownerDocument);
         let trustedTypesPolicy, emptyHTML = "", defaultTrustedTypesPolicy, defaultTrustedTypesPolicyResolved = !1, IN_TRUSTED_TYPES_POLICY = 0;
-        function _createTrustedHTML(html) {
+        function _assertNotInTrustedTypesPolicy() {
+            if (0 < IN_TRUSTED_TYPES_POLICY) throw typeErrorCreate('A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the "DOMPurify and Trusted Types" section of the README.');
+        }
+        function _signOutput(html) {
+            return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(html) : html;
+        }
+        const _createTrustedHTML = function(html) {
             _assertNotInTrustedTypesPolicy(), IN_TRUSTED_TYPES_POLICY++;
             try {
                 return trustedTypesPolicy.createHTML(html);
             } finally {
                 IN_TRUSTED_TYPES_POLICY--;
             }
-        }
-        const _assertNotInTrustedTypesPolicy = function() {
-            if (0 < IN_TRUSTED_TYPES_POLICY) throw typeErrorCreate('A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the "DOMPurify and Trusted Types" section of the README.');
+        }, _getDefaultTrustedTypesPolicy = function() {
+            return defaultTrustedTypesPolicyResolved || (defaultTrustedTypesPolicy = function(trustedTypes, purifyHostElement) {
+                if ("object" != typeof trustedTypes || "function" != typeof trustedTypes.createPolicy) return null;
+                var suffix;
+                purifyHostElement = "dompurify" + ((suffix = purifyHostElement && purifyHostElement.hasAttribute("data-tt-policy-suffix") ? purifyHostElement.getAttribute("data-tt-policy-suffix") : null) ? "#" + suffix : "");
+                try {
+                    return trustedTypes.createPolicy(purifyHostElement, {
+                        createHTML(html) {
+                            return html;
+                        },
+                        createScriptURL(scriptUrl) {
+                            return scriptUrl;
+                        }
+                    });
+                } catch (_) {
+                    return console.warn("TrustedTypes policy " + purifyHostElement + " could not be created."), 
+                    null;
+                }
+            }(trustedTypes, currentScript), defaultTrustedTypesPolicyResolved = !0), 
+            defaultTrustedTypesPolicy;
         }, _document = document, implementation = _document.implementation, createNodeIterator = _document.createNodeIterator, createDocumentFragment = _document.createDocumentFragment, getElementsByTagName = _document.getElementsByTagName, importNode = originalDocument.importNode;
         let hooks = _createHooksMap();
         DOMPurify.isSupported = "function" == typeof entries && "function" == typeof getParentNode && implementation && void 0 !== implementation.createHTMLDocument;
@@ -2499,26 +2356,7 @@
         const DEFAULT_ALLOWED_TAGS = addToSet({}, [ ...html$1, ...svg$1, ...svgFilters, ...mathMl$1, ...text ]);
         let ALLOWED_ATTR = null;
         const DEFAULT_ALLOWED_ATTR = addToSet({}, [ ...html, ...svg, ...mathMl, ...xml ]);
-        let CUSTOM_ELEMENT_HANDLING = Object.seal(create$1(null, {
-            tagNameCheck: {
-                writable: !0,
-                configurable: !1,
-                enumerable: !0,
-                value: null
-            },
-            attributeNameCheck: {
-                writable: !0,
-                configurable: !1,
-                enumerable: !0,
-                value: null
-            },
-            allowCustomizedBuiltInElements: {
-                writable: !0,
-                configurable: !1,
-                enumerable: !0,
-                value: !1
-            }
-        })), FORBID_TAGS = null, FORBID_ATTR = null;
+        let CUSTOM_ELEMENT_HANDLING = null, FORBID_TAGS = null, FORBID_ATTR = null;
         const EXTRA_ELEMENT_HANDLING = Object.seal(create$1(null, {
             tagCheck: {
                 writable: !0,
@@ -2533,138 +2371,122 @@
                 value: null
             }
         }));
-        let ALLOW_ARIA_ATTR = !0, ALLOW_DATA_ATTR = !0, ALLOW_UNKNOWN_PROTOCOLS = !1, ALLOW_SELF_CLOSE_IN_ATTR = !0, SAFE_FOR_TEMPLATES = !1, SAFE_FOR_XML = !0, WHOLE_DOCUMENT = !1, SET_CONFIG = !1, SET_CONFIG_ALLOWED_TAGS = null, SET_CONFIG_ALLOWED_ATTR = null, FORCE_BODY = !1, RETURN_DOM = !1, RETURN_DOM_FRAGMENT = !1, RETURN_TRUSTED_TYPE = !1, SANITIZE_DOM = !0, SANITIZE_NAMED_PROPS = !1, KEEP_CONTENT = !0, IN_PLACE = !1, USE_PROFILES = {}, FORBID_CONTENTS = null;
+        let ALLOW_ARIA_ATTR = !0, ALLOW_DATA_ATTR = !0, ALLOW_UNKNOWN_PROTOCOLS = !1, ALLOW_SELF_CLOSE_IN_ATTR = !0, SAFE_FOR_TEMPLATES = !1, SAFE_FOR_XML = !0, WHOLE_DOCUMENT = !1, SET_CONFIG = !1, SET_CONFIG_ALLOWED_TAGS = null, SET_CONFIG_ALLOWED_ATTR = null, FORCE_BODY = !1, RETURN_DOM = !1, RETURN_DOM_FRAGMENT = !1, RETURN_TRUSTED_TYPE = !1, SANITIZE_DOM = !0, SANITIZE_NAMED_PROPS = !1, KEEP_CONTENT = !0, IN_PLACE = !1, IN_PLACE_VISITED = null, IN_PLACE_RETURNS = null, USE_PROFILES = !1, FORBID_CONTENTS = null;
         const DEFAULT_FORBID_CONTENTS = addToSet({}, [ "annotation-xml", "audio", "colgroup", "desc", "foreignobject", "head", "iframe", "math", "mi", "mn", "mo", "ms", "mtext", "noembed", "noframes", "noscript", "plaintext", "script", "selectedcontent", "style", "svg", "template", "thead", "title", "video", "xmp" ]);
         let DATA_URI_TAGS = null;
         const DEFAULT_DATA_URI_TAGS = addToSet({}, [ "audio", "video", "img", "source", "image", "track" ]);
         let URI_SAFE_ATTRIBUTES = null;
         const DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, [ "alt", "class", "for", "id", "label", "name", "pattern", "placeholder", "role", "summary", "title", "value", "style", "xmlns" ]), MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML", SVG_NAMESPACE = "http://www.w3.org/2000/svg", HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
-        let NAMESPACE = HTML_NAMESPACE, IS_EMPTY_INPUT, ALLOWED_NAMESPACES = null;
-        const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [ MATHML_NAMESPACE, SVG_NAMESPACE, HTML_NAMESPACE ], stringToString), DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze([ "mi", "mo", "mn", "ms", "mtext" ]);
-        let MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);
-        const DEFAULT_HTML_INTEGRATION_POINTS = freeze([ "annotation-xml" ]);
-        let HTML_INTEGRATION_POINTS = addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS);
-        const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, [ "title", "style", "font", "a", "script" ]);
+        let NAMESPACE = HTML_NAMESPACE, IS_EMPTY_INPUT = !1, ALLOWED_NAMESPACES = null;
+        const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [ MATHML_NAMESPACE, SVG_NAMESPACE, HTML_NAMESPACE ], stringToString), DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze(addToSet({}, [ "mi", "mo", "mn", "ms", "mtext" ]));
+        let MATHML_TEXT_INTEGRATION_POINTS = null;
+        const DEFAULT_HTML_INTEGRATION_POINTS = freeze(addToSet({}, [ "annotation-xml" ]));
+        let HTML_INTEGRATION_POINTS = null;
+        const DEFAULT_CUSTOM_ELEMENT_HANDLING = freeze(create$1(null)), COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, [ "title", "style", "font", "a", "script" ]);
         let PARSER_MEDIA_TYPE = null;
-        const SUPPORTED_PARSER_MEDIA_TYPES = [ "application/xhtml+xml", "text/html" ];
-        let transformCaseFunc = null, CONFIG = null;
-        function isRegexOrFunction(testValue) {
-            return testValue instanceof RegExp || testValue instanceof Function;
-        }
+        const SUPPORTED_PARSER_MEDIA_TYPES = [ "application/xhtml+xml", "text/html" ], DEFAULT_PARSER_MEDIA_TYPE = "text/html";
+        let transformCaseFunc = null, CONFIG = null, ACTIVE_CONFIG = null;
         function _parseConfig(argument_0) {
-            argument_0 = 0 < arguments.length && void 0 !== argument_0 ? argument_0 : {};
-            if (!CONFIG || CONFIG !== argument_0) {
-                argument_0 = clone(argument_0 && "object" == typeof argument_0 ? argument_0 : {}), 
-                PARSER_MEDIA_TYPE = -1 === SUPPORTED_PARSER_MEDIA_TYPES.indexOf(argument_0.PARSER_MEDIA_TYPE) ? "text/html" : argument_0.PARSER_MEDIA_TYPE, 
-                transformCaseFunc = "application/xhtml+xml" === PARSER_MEDIA_TYPE ? stringToString : stringToLowerCase, 
-                ALLOWED_TAGS = _resolveSetOption(argument_0, "ALLOWED_TAGS", DEFAULT_ALLOWED_TAGS, {
-                    transform: transformCaseFunc
-                }), ALLOWED_ATTR = _resolveSetOption(argument_0, "ALLOWED_ATTR", DEFAULT_ALLOWED_ATTR, {
-                    transform: transformCaseFunc
-                }), ALLOWED_NAMESPACES = _resolveSetOption(argument_0, "ALLOWED_NAMESPACES", DEFAULT_ALLOWED_NAMESPACES, {
-                    transform: stringToString
-                }), URI_SAFE_ATTRIBUTES = _resolveSetOption(argument_0, "ADD_URI_SAFE_ATTR", DEFAULT_URI_SAFE_ATTRIBUTES, {
-                    transform: transformCaseFunc,
-                    base: DEFAULT_URI_SAFE_ATTRIBUTES
-                }), DATA_URI_TAGS = _resolveSetOption(argument_0, "ADD_DATA_URI_TAGS", DEFAULT_DATA_URI_TAGS, {
-                    transform: transformCaseFunc,
-                    base: DEFAULT_DATA_URI_TAGS
-                }), FORBID_CONTENTS = _resolveSetOption(argument_0, "FORBID_CONTENTS", DEFAULT_FORBID_CONTENTS, {
-                    transform: transformCaseFunc
-                }), FORBID_TAGS = _resolveSetOption(argument_0, "FORBID_TAGS", clone({}), {
-                    transform: transformCaseFunc
-                }), FORBID_ATTR = _resolveSetOption(argument_0, "FORBID_ATTR", clone({}), {
-                    transform: transformCaseFunc
-                }), USE_PROFILES = !!objectHasOwnProperty(argument_0, "USE_PROFILES") && (argument_0.USE_PROFILES && "object" == typeof argument_0.USE_PROFILES ? clone(argument_0.USE_PROFILES) : argument_0.USE_PROFILES), 
-                ALLOW_ARIA_ATTR = !1 !== argument_0.ALLOW_ARIA_ATTR, ALLOW_DATA_ATTR = !1 !== argument_0.ALLOW_DATA_ATTR, 
-                ALLOW_UNKNOWN_PROTOCOLS = argument_0.ALLOW_UNKNOWN_PROTOCOLS || !1, 
-                ALLOW_SELF_CLOSE_IN_ATTR = !1 !== argument_0.ALLOW_SELF_CLOSE_IN_ATTR, 
-                SAFE_FOR_TEMPLATES = argument_0.SAFE_FOR_TEMPLATES || !1, SAFE_FOR_XML = !1 !== argument_0.SAFE_FOR_XML, 
-                WHOLE_DOCUMENT = argument_0.WHOLE_DOCUMENT || !1, RETURN_DOM = argument_0.RETURN_DOM || !1, 
-                RETURN_DOM_FRAGMENT = argument_0.RETURN_DOM_FRAGMENT || !1, RETURN_TRUSTED_TYPE = argument_0.RETURN_TRUSTED_TYPE || !1, 
-                FORCE_BODY = argument_0.FORCE_BODY || !1, SANITIZE_DOM = !1 !== argument_0.SANITIZE_DOM, 
-                SANITIZE_NAMED_PROPS = argument_0.SANITIZE_NAMED_PROPS || !1, KEEP_CONTENT = !1 !== argument_0.KEEP_CONTENT, 
-                IN_PLACE = argument_0.IN_PLACE || !1, IS_ALLOWED_URI$1 = function(value) {
-                    try {
-                        return regExpTest(value, ""), 1;
-                    } catch (_unused) {}
-                }(argument_0.ALLOWED_URI_REGEXP) ? argument_0.ALLOWED_URI_REGEXP : IS_ALLOWED_URI, 
-                NAMESPACE = "string" == typeof argument_0.NAMESPACE ? argument_0.NAMESPACE : HTML_NAMESPACE, 
-                MATHML_TEXT_INTEGRATION_POINTS = objectHasOwnProperty(argument_0, "MATHML_TEXT_INTEGRATION_POINTS") && argument_0.MATHML_TEXT_INTEGRATION_POINTS && "object" == typeof argument_0.MATHML_TEXT_INTEGRATION_POINTS ? clone(argument_0.MATHML_TEXT_INTEGRATION_POINTS) : addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS), 
-                HTML_INTEGRATION_POINTS = objectHasOwnProperty(argument_0, "HTML_INTEGRATION_POINTS") && argument_0.HTML_INTEGRATION_POINTS && "object" == typeof argument_0.HTML_INTEGRATION_POINTS ? clone(argument_0.HTML_INTEGRATION_POINTS) : addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS);
-                var customElementHandling = objectHasOwnProperty(argument_0, "CUSTOM_ELEMENT_HANDLING") && argument_0.CUSTOM_ELEMENT_HANDLING && "object" == typeof argument_0.CUSTOM_ELEMENT_HANDLING ? clone(argument_0.CUSTOM_ELEMENT_HANDLING) : create$1(null);
-                if (CUSTOM_ELEMENT_HANDLING = create$1(null), objectHasOwnProperty(customElementHandling, "tagNameCheck") && isRegexOrFunction(customElementHandling.tagNameCheck) && (CUSTOM_ELEMENT_HANDLING.tagNameCheck = customElementHandling.tagNameCheck), 
-                objectHasOwnProperty(customElementHandling, "attributeNameCheck") && isRegexOrFunction(customElementHandling.attributeNameCheck) && (CUSTOM_ELEMENT_HANDLING.attributeNameCheck = customElementHandling.attributeNameCheck), 
-                objectHasOwnProperty(customElementHandling, "allowCustomizedBuiltInElements") && "boolean" == typeof customElementHandling.allowCustomizedBuiltInElements && (CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = customElementHandling.allowCustomizedBuiltInElements), 
-                seal(CUSTOM_ELEMENT_HANDLING), SAFE_FOR_TEMPLATES && (ALLOW_DATA_ATTR = !1), 
-                RETURN_DOM_FRAGMENT && (RETURN_DOM = !0), USE_PROFILES && (ALLOWED_TAGS = addToSet({}, text), 
-                ALLOWED_ATTR = create$1(null), !0 === USE_PROFILES.html && (addToSet(ALLOWED_TAGS, html$1), 
-                addToSet(ALLOWED_ATTR, html)), !0 === USE_PROFILES.svg && (addToSet(ALLOWED_TAGS, svg$1), 
-                addToSet(ALLOWED_ATTR, svg), addToSet(ALLOWED_ATTR, xml)), !0 === USE_PROFILES.svgFilters && (addToSet(ALLOWED_TAGS, svgFilters), 
-                addToSet(ALLOWED_ATTR, svg), addToSet(ALLOWED_ATTR, xml)), !0 === USE_PROFILES.mathMl) && (addToSet(ALLOWED_TAGS, mathMl$1), 
-                addToSet(ALLOWED_ATTR, mathMl), addToSet(ALLOWED_ATTR, xml)), EXTRA_ELEMENT_HANDLING.tagCheck = null, 
-                EXTRA_ELEMENT_HANDLING.attributeCheck = null, objectHasOwnProperty(argument_0, "ADD_TAGS") && ("function" == typeof argument_0.ADD_TAGS ? EXTRA_ELEMENT_HANDLING.tagCheck = argument_0.ADD_TAGS : arrayIsArray(argument_0.ADD_TAGS) && addToSet(ALLOWED_TAGS = ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS ? clone(ALLOWED_TAGS) : ALLOWED_TAGS, argument_0.ADD_TAGS, transformCaseFunc)), 
-                objectHasOwnProperty(argument_0, "ADD_ATTR") && ("function" == typeof argument_0.ADD_ATTR ? EXTRA_ELEMENT_HANDLING.attributeCheck = argument_0.ADD_ATTR : arrayIsArray(argument_0.ADD_ATTR) && addToSet(ALLOWED_ATTR = ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR ? clone(ALLOWED_ATTR) : ALLOWED_ATTR, argument_0.ADD_ATTR, transformCaseFunc)), 
-                objectHasOwnProperty(argument_0, "ADD_URI_SAFE_ATTR") && arrayIsArray(argument_0.ADD_URI_SAFE_ATTR) && addToSet(URI_SAFE_ATTRIBUTES, argument_0.ADD_URI_SAFE_ATTR, transformCaseFunc), 
-                objectHasOwnProperty(argument_0, "FORBID_CONTENTS") && arrayIsArray(argument_0.FORBID_CONTENTS) && addToSet(FORBID_CONTENTS = FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS ? clone(FORBID_CONTENTS) : FORBID_CONTENTS, argument_0.FORBID_CONTENTS, transformCaseFunc), 
-                objectHasOwnProperty(argument_0, "ADD_FORBID_CONTENTS") && arrayIsArray(argument_0.ADD_FORBID_CONTENTS) && addToSet(FORBID_CONTENTS = FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS ? clone(FORBID_CONTENTS) : FORBID_CONTENTS, argument_0.ADD_FORBID_CONTENTS, transformCaseFunc), 
-                KEEP_CONTENT && (ALLOWED_TAGS["#text"] = !0), WHOLE_DOCUMENT && addToSet(ALLOWED_TAGS, [ "html", "head", "body" ]), 
-                ALLOWED_TAGS.table && (addToSet(ALLOWED_TAGS, [ "tbody" ]), delete FORBID_TAGS.tbody), 
-                argument_0.TRUSTED_TYPES_POLICY) {
-                    if ("function" != typeof argument_0.TRUSTED_TYPES_POLICY.createHTML) throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createHTML" hook.');
-                    if ("function" != typeof argument_0.TRUSTED_TYPES_POLICY.createScriptURL) throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createScriptURL" hook.');
-                    customElementHandling = trustedTypesPolicy, trustedTypesPolicy = argument_0.TRUSTED_TYPES_POLICY;
-                    try {
-                        emptyHTML = _createTrustedHTML("");
-                    } catch (error) {
-                        throw trustedTypesPolicy = customElementHandling, error;
-                    }
-                } else null === argument_0.TRUSTED_TYPES_POLICY ? (trustedTypesPolicy = void 0, 
-                emptyHTML = "") : (trustedTypesPolicy = void 0 === trustedTypesPolicy ? (defaultTrustedTypesPolicyResolved || (defaultTrustedTypesPolicy = function(trustedTypes, purifyHostElement) {
-                    if ("object" != typeof trustedTypes || "function" != typeof trustedTypes.createPolicy) return null;
-                    var suffix;
-                    purifyHostElement = "dompurify" + ((suffix = purifyHostElement && purifyHostElement.hasAttribute("data-tt-policy-suffix") ? purifyHostElement.getAttribute("data-tt-policy-suffix") : null) ? "#" + suffix : "");
-                    try {
-                        return trustedTypes.createPolicy(purifyHostElement, {
-                            createHTML(html) {
-                                return html;
-                            },
-                            createScriptURL(scriptUrl) {
-                                return scriptUrl;
-                            }
-                        });
-                    } catch (_) {
-                        return console.warn("TrustedTypes policy " + purifyHostElement + " could not be created."), 
-                        null;
-                    }
-                }(trustedTypes, currentScript), defaultTrustedTypesPolicyResolved = !0), 
-                defaultTrustedTypesPolicy) : trustedTypesPolicy) && "string" == typeof emptyHTML && (emptyHTML = _createTrustedHTML(""));
-                freeze && freeze(argument_0), CONFIG = argument_0;
+            var argument_0 = clone((argument_0 = 0 < arguments.length && void 0 !== argument_0 ? argument_0 : {}) && "object" == typeof argument_0 ? argument_0 : {}), customElementHandling = (PARSER_MEDIA_TYPE = -1 === SUPPORTED_PARSER_MEDIA_TYPES.indexOf(argument_0.PARSER_MEDIA_TYPE) ? DEFAULT_PARSER_MEDIA_TYPE : argument_0.PARSER_MEDIA_TYPE, 
+            transformCaseFunc = "application/xhtml+xml" === PARSER_MEDIA_TYPE ? stringToString : stringToLowerCase, 
+            ALLOWED_TAGS = _resolveSetOption(argument_0, "ALLOWED_TAGS", DEFAULT_ALLOWED_TAGS, {
+                transform: transformCaseFunc
+            }), ALLOWED_ATTR = _resolveSetOption(argument_0, "ALLOWED_ATTR", DEFAULT_ALLOWED_ATTR, {
+                transform: transformCaseFunc
+            }), ALLOWED_NAMESPACES = _resolveSetOption(argument_0, "ALLOWED_NAMESPACES", DEFAULT_ALLOWED_NAMESPACES, {
+                transform: stringToString
+            }), URI_SAFE_ATTRIBUTES = _resolveSetOption(argument_0, "ADD_URI_SAFE_ATTR", DEFAULT_URI_SAFE_ATTRIBUTES, {
+                transform: transformCaseFunc,
+                base: DEFAULT_URI_SAFE_ATTRIBUTES
+            }), DATA_URI_TAGS = _resolveSetOption(argument_0, "ADD_DATA_URI_TAGS", DEFAULT_DATA_URI_TAGS, {
+                transform: transformCaseFunc,
+                base: DEFAULT_DATA_URI_TAGS
+            }), FORBID_CONTENTS = _resolveSetOption(argument_0, "FORBID_CONTENTS", DEFAULT_FORBID_CONTENTS, {
+                transform: transformCaseFunc
+            }), FORBID_TAGS = _resolveSetOption(argument_0, "FORBID_TAGS", create$1(null), {
+                transform: transformCaseFunc
+            }), FORBID_ATTR = _resolveSetOption(argument_0, "FORBID_ATTR", create$1(null), {
+                transform: transformCaseFunc
+            }), USE_PROFILES = !!objectHasOwnProperty(argument_0, "USE_PROFILES") && (argument_0.USE_PROFILES && "object" == typeof argument_0.USE_PROFILES ? clone(argument_0.USE_PROFILES) : argument_0.USE_PROFILES), 
+            ALLOW_ARIA_ATTR = !1 !== argument_0.ALLOW_ARIA_ATTR, ALLOW_DATA_ATTR = !1 !== argument_0.ALLOW_DATA_ATTR, 
+            ALLOW_UNKNOWN_PROTOCOLS = argument_0.ALLOW_UNKNOWN_PROTOCOLS || !1, 
+            ALLOW_SELF_CLOSE_IN_ATTR = !1 !== argument_0.ALLOW_SELF_CLOSE_IN_ATTR, 
+            SAFE_FOR_TEMPLATES = argument_0.SAFE_FOR_TEMPLATES || !1, SAFE_FOR_XML = !1 !== argument_0.SAFE_FOR_XML, 
+            WHOLE_DOCUMENT = argument_0.WHOLE_DOCUMENT || !1, RETURN_DOM = argument_0.RETURN_DOM || !1, 
+            RETURN_DOM_FRAGMENT = argument_0.RETURN_DOM_FRAGMENT || !1, RETURN_TRUSTED_TYPE = argument_0.RETURN_TRUSTED_TYPE || !1, 
+            FORCE_BODY = argument_0.FORCE_BODY || !1, SANITIZE_DOM = !1 !== argument_0.SANITIZE_DOM, 
+            SANITIZE_NAMED_PROPS = argument_0.SANITIZE_NAMED_PROPS || !1, KEEP_CONTENT = !1 !== argument_0.KEEP_CONTENT, 
+            IN_PLACE = argument_0.IN_PLACE || !1, IS_ALLOWED_URI$1 = function(value) {
+                if (value) try {
+                    return regExpTest(value, ""), 1;
+                } catch (_unused) {}
+            }(argument_0.ALLOWED_URI_REGEXP) ? argument_0.ALLOWED_URI_REGEXP : IS_ALLOWED_URI, 
+            NAMESPACE = "string" == typeof argument_0.NAMESPACE ? argument_0.NAMESPACE : HTML_NAMESPACE, 
+            MATHML_TEXT_INTEGRATION_POINTS = _resolveObjectOption(argument_0, "MATHML_TEXT_INTEGRATION_POINTS", DEFAULT_MATHML_TEXT_INTEGRATION_POINTS), 
+            HTML_INTEGRATION_POINTS = _resolveObjectOption(argument_0, "HTML_INTEGRATION_POINTS", DEFAULT_HTML_INTEGRATION_POINTS), 
+            _resolveObjectOption(argument_0, "CUSTOM_ELEMENT_HANDLING", DEFAULT_CUSTOM_ELEMENT_HANDLING));
+            if (CUSTOM_ELEMENT_HANDLING = create$1(null), objectHasOwnProperty(customElementHandling, "tagNameCheck") && isRegexOrFunction(customElementHandling.tagNameCheck) && (CUSTOM_ELEMENT_HANDLING.tagNameCheck = customElementHandling.tagNameCheck), 
+            objectHasOwnProperty(customElementHandling, "attributeNameCheck") && isRegexOrFunction(customElementHandling.attributeNameCheck) && (CUSTOM_ELEMENT_HANDLING.attributeNameCheck = customElementHandling.attributeNameCheck), 
+            objectHasOwnProperty(customElementHandling, "allowCustomizedBuiltInElements") && "boolean" == typeof customElementHandling.allowCustomizedBuiltInElements && (CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = customElementHandling.allowCustomizedBuiltInElements), 
+            seal(CUSTOM_ELEMENT_HANDLING), SAFE_FOR_TEMPLATES && (ALLOW_DATA_ATTR = !1), 
+            RETURN_DOM_FRAGMENT && (RETURN_DOM = !0), USE_PROFILES && ((objectHasOwnProperty(argument_0, "ALLOWED_TAGS") || objectHasOwnProperty(argument_0, "ALLOWED_ATTR")) && "undefined" != typeof console && "function" == typeof console.warn && console.warn("DOMPurify: USE_PROFILES overrides ALLOWED_TAGS and ALLOWED_ATTR. Do not use these options together."), 
+            ALLOWED_TAGS = addToSet({}, text), ALLOWED_ATTR = create$1(null), !0 === USE_PROFILES.html && (addToSet(ALLOWED_TAGS, html$1), 
+            addToSet(ALLOWED_ATTR, html)), !0 === USE_PROFILES.svg && (addToSet(ALLOWED_TAGS, svg$1), 
+            addToSet(ALLOWED_ATTR, svg), addToSet(ALLOWED_ATTR, xml)), !0 === USE_PROFILES.svgFilters && (addToSet(ALLOWED_TAGS, svgFilters), 
+            addToSet(ALLOWED_ATTR, svg), addToSet(ALLOWED_ATTR, xml)), !0 === USE_PROFILES.mathMl) && (addToSet(ALLOWED_TAGS, mathMl$1), 
+            addToSet(ALLOWED_ATTR, mathMl), addToSet(ALLOWED_ATTR, xml)), EXTRA_ELEMENT_HANDLING.tagCheck = null, 
+            EXTRA_ELEMENT_HANDLING.attributeCheck = null, objectHasOwnProperty(argument_0, "ADD_TAGS") && ("function" == typeof argument_0.ADD_TAGS ? EXTRA_ELEMENT_HANDLING.tagCheck = argument_0.ADD_TAGS : arrayIsArray(argument_0.ADD_TAGS) && addToSet(ALLOWED_TAGS = ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS ? cloneSet(ALLOWED_TAGS) : ALLOWED_TAGS, argument_0.ADD_TAGS, transformCaseFunc)), 
+            objectHasOwnProperty(argument_0, "ADD_ATTR") && ("function" == typeof argument_0.ADD_ATTR ? EXTRA_ELEMENT_HANDLING.attributeCheck = argument_0.ADD_ATTR : arrayIsArray(argument_0.ADD_ATTR) && addToSet(ALLOWED_ATTR = ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR ? cloneSet(ALLOWED_ATTR) : ALLOWED_ATTR, argument_0.ADD_ATTR, transformCaseFunc)), 
+            objectHasOwnProperty(argument_0, "ADD_FORBID_CONTENTS") && arrayIsArray(argument_0.ADD_FORBID_CONTENTS) && addToSet(FORBID_CONTENTS = FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS ? cloneSet(FORBID_CONTENTS) : FORBID_CONTENTS, argument_0.ADD_FORBID_CONTENTS, transformCaseFunc), 
+            KEEP_CONTENT && (ALLOWED_TAGS["#text"] = !0), WHOLE_DOCUMENT && addToSet(ALLOWED_TAGS, [ "html", "head", "body" ]), 
+            ALLOWED_TAGS.table && (ALLOWED_TAGS.tbody = !0, delete FORBID_TAGS.tbody), 
+            argument_0.TRUSTED_TYPES_POLICY) {
+                if ("function" != typeof argument_0.TRUSTED_TYPES_POLICY.createHTML) throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createHTML" hook.');
+                if ("function" != typeof argument_0.TRUSTED_TYPES_POLICY.createScriptURL) throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createScriptURL" hook.');
+                customElementHandling = trustedTypesPolicy, trustedTypesPolicy = argument_0.TRUSTED_TYPES_POLICY;
+                try {
+                    emptyHTML = _createTrustedHTML("");
+                } catch (error) {
+                    throw trustedTypesPolicy = customElementHandling, error;
+                }
+            } else null === argument_0.TRUSTED_TYPES_POLICY ? (trustedTypesPolicy = void 0, 
+            emptyHTML = "") : (trustedTypesPolicy = void 0 === trustedTypesPolicy ? _getDefaultTrustedTypesPolicy() : trustedTypesPolicy) && "string" == typeof emptyHTML && (emptyHTML = _createTrustedHTML(""));
+            CONFIG = freeze(argument_0);
+        }
+        function _forceRemove(node) {
+            arrayPush(DOMPurify.removed, {
+                element: node
+            }), _unmarkVisited(node);
+            try {
+                getParentNode(node).removeChild(node);
+            } catch (_) {
+                if (remove(node), !getParentNode(node)) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
             }
         }
-        function _neutralizeRoot(root) {
-            var childNodes = getChildNodes(root);
-            if (childNodes) {
-                const snapshot = [];
-                arrayForEach(childNodes, child => {
-                    arrayPush(snapshot, child);
-                }), arrayForEach(snapshot, child => {
-                    try {
-                        remove(child);
-                    } catch (_) {}
-                });
+        function _removeAttribute(name, element, attr) {
+            if (!attr) try {
+                attr = element.getAttributeNode(name);
+            } catch (_) {
+                attr = null;
             }
-            var attributes = getAttributes(root);
-            if (attributes) for (let i = attributes.length - 1; 0 <= i; --i) {
-                var attribute = attributes[i];
-                if ("string" == typeof (attribute = attribute && attribute.name)) try {
-                    root.removeAttribute(attribute);
-                } catch (_) {}
-            }
+            if (arrayPush(DOMPurify.removed, {
+                attribute: attr || null,
+                from: element
+            }), attr) _stripAttributeNode(element, attr, name); else try {
+                element.removeAttribute(name);
+            } catch (_) {}
+            if ("is" === name) if (RETURN_DOM || RETURN_DOM_FRAGMENT) try {
+                _forceRemove(element);
+            } catch (_) {} else try {
+                element.setAttribute(name, "");
+            } catch (_) {}
+        }
+        function _failClosed(root, before) {
+            _neutralizeRoot(root), _neutralizeDiscarded(root, before);
         }
         function _initDocument(dirty) {
             let doc = null, leadingWhitespace = null;
-            FORCE_BODY ? dirty = "<remove></remove>" + dirty : (matches = stringMatch(dirty, /^[\r\n\t ]+/), 
+            FORCE_BODY ? dirty = "<remove></remove>" + dirty : (matches = stringMatch(dirty, LEADING_WHITESPACE), 
             leadingWhitespace = matches && matches[0]), "application/xhtml+xml" === PARSER_MEDIA_TYPE && NAMESPACE === HTML_NAMESPACE && (dirty = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + dirty + "</body></html>");
             var matches = trustedTypesPolicy ? _createTrustedHTML(dirty) : dirty;
             if (NAMESPACE === HTML_NAMESPACE) try {
@@ -2679,187 +2501,165 @@
             return matches = doc.body || doc.documentElement, dirty && leadingWhitespace && matches.insertBefore(document.createTextNode(leadingWhitespace), matches.childNodes[0] || null), 
             NAMESPACE === HTML_NAMESPACE ? getElementsByTagName.call(doc, WHOLE_DOCUMENT ? "html" : "body")[0] : WHOLE_DOCUMENT ? doc.documentElement : matches;
         }
-        function _stripTemplateExpressions(value) {
+        function _isClobbered(element) {
+            var realTagName = getNodeName ? getNodeName(element) : null;
+            return "string" == typeof realTagName && "form" === transformCaseFunc(realTagName) && ("string" != typeof element.nodeName || "string" != typeof element.textContent || "function" != typeof element.removeChild || element.attributes !== getAttributes(element) || "function" != typeof element.removeAttribute || "function" != typeof element.removeAttributeNode || "function" != typeof element.getAttributeNode || "function" != typeof element.setAttribute || "string" != typeof element.namespaceURI || "function" != typeof element.insertBefore || "function" != typeof element.hasChildNodes || element.nodeType !== getNodeType(element) || element.childNodes !== getChildNodes(element));
+        }
+        function _isNode(value) {
+            return null !== _nodeTypeOf(value);
+        }
+        function _collectLiveNodes(root) {
+            const nodes = [];
+            return _walkTree(root, node => {
+                nodes.push(node);
+            }, !0), nodes;
+        }
+        function _isPatchLinkageAttribute(lcName, lcTag) {
+            return !!SAFE_FOR_XML && ("patchsrc" === lcName || "for" === lcName && "label" !== lcTag && "output" !== lcTag);
+        }
+        const formElement = document.createElement("form"), isRegexOrFunction = function(testValue) {
+            return testValue instanceof RegExp || testValue instanceof Function;
+        }, ALL_SVG_TAGS = addToSet({}, [ ...svg$1, ...svgFilters, ...svgDisallowed ]), ALL_MATHML_TAGS = addToSet({}, [ ...mathMl$1, ...mathMlDisallowed ]), _stripAttributeNode = function(element, attribute, name) {
+            try {
+                removeAttributeNode(element, attribute);
+            } catch (_) {
+                try {
+                    element.removeAttribute(name);
+                } catch (_) {}
+            }
+        }, _neutralizeRoot = function(root) {
+            _neutralizeSubtree(root);
+            var childNodes = getChildNodes(root);
+            childNodes && arrayForEach(arraySlice(childNodes), child => {
+                try {
+                    removeChild(root, child);
+                } catch (_) {}
+            }), _readNodeType(root) === NODE_TYPE.element && _stripAttributes(root, !1);
+        }, _stripAttributes = function(element, keepAllowed) {
+            var attributes = getAttributes(element);
+            if (attributes) for (let i = attributes.length - 1; 0 <= i; --i) {
+                var attribute = attributes[i], name = attribute && attribute.name;
+                "string" != typeof name || keepAllowed && ALLOWED_ATTR[transformCaseFunc(name)] || _stripAttributeNode(element, attribute, name);
+            }
+        }, _walkTree = function(root, visit) {
+            for (var intoShadow = 2 < arguments.length && void 0 !== arguments[2] && arguments[2], stack = [ root ]; 0 < stack.length; ) {
+                var node = stack.pop();
+                if (!1 !== visit(node)) {
+                    intoShadow && _readNodeType(node) === NODE_TYPE.element && (shadowRoot = getShadowRoot(node), 
+                    _isDocumentFragment(shadowRoot)) && stack.push(shadowRoot);
+                    var shadowRoot, childNodes = getChildNodes(node);
+                    if (childNodes) for (let i = childNodes.length - 1; 0 <= i; --i) stack.push(childNodes[i]);
+                }
+            }
+        }, _neutralizeSubtree = function(root) {
+            _walkTree(root, node => {
+                _readNodeType(node) === NODE_TYPE.element && _stripAttributes(node, !0);
+            });
+        }, _neutralizeEscapedElements = function(root, before) {
+            const reachable = setCreate();
+            arrayForEach(_collectLiveNodes(root), node => {
+                _readNodeType(node) === NODE_TYPE.element && setAdd(reachable, node);
+            }), arrayForEach(before, node => {
+                _readNodeType(node) !== NODE_TYPE.element || setHas(reachable, node) || _stripAttributes(node, !0);
+            });
+        }, _neutralizeDiscarded = function(root, before) {
+            let rootRemoved = !1;
+            return arrayForEach(DOMPurify.removed, entry => {
+                entry.element && (rootRemoved = rootRemoved || entry.element === root, 
+                _neutralizeSubtree(entry.element));
+            }), _neutralizeEscapedElements(root, before), rootRemoved;
+        }, _unmarkVisited = function(node) {
+            IN_PLACE_VISITED && (setDelete(IN_PLACE_VISITED, node), void 0 === mapGet(IN_PLACE_RETURNS, node)) && mapSet(IN_PLACE_RETURNS, node, 0);
+        }, _createNodeIterator = function(root) {
+            var characterDataOnly = 1 < arguments.length && void 0 !== arguments[1] && arguments[1], doc = getOwnerDocument ? getOwnerDocument(root) : root.ownerDocument;
+            return createNodeIterator.call(doc || root, root, (characterDataOnly ? 0 : NodeFilter.SHOW_ELEMENT) | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
+        }, _stripTemplateExpressions = function(value) {
             return value = stringReplace(value, MUSTACHE_EXPR$1, " "), value = stringReplace(value, ERB_EXPR$1, " "), 
             stringReplace(value, TMPLIT_EXPR$1, " ");
-        }
-        function _scrubTemplateExpressions2(node) {
-            node.normalize();
-            var walker = createNodeIterator.call(node.ownerDocument || node, node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_CDATA_SECTION | NodeFilter.SHOW_PROCESSING_INSTRUCTION, null);
-            let currentNode = walker.nextNode();
-            for (;currentNode; ) currentNode.data = _stripTemplateExpressions(currentNode.data), 
-            currentNode = walker.nextNode();
+        }, _scrubTemplateExpressions2 = function(node) {
+            _scrubOwnCharacterData(node);
             var _node$querySelectorAl = null == (_node$querySelectorAl = node.querySelectorAll) ? void 0 : _node$querySelectorAl.call(node, "template");
             _node$querySelectorAl && arrayForEach(_node$querySelectorAl, tmpl => {
                 _isDocumentFragment(tmpl.content) && _scrubTemplateExpressions2(tmpl.content);
             });
-        }
-        function _removeAttribute(name, element) {
-            try {
-                arrayPush(DOMPurify.removed, {
-                    attribute: element.getAttributeNode(name),
-                    from: element
+        }, TABLE_CONTENT = addToSet({}, [ "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "td", "th", "style", "script", "template" ]), _fosterTableContent = function(root) {
+            var _root$querySelectorAl;
+            "application/xhtml+xml" !== PARSER_MEDIA_TYPE && (_root$querySelectorAl = null == (_root$querySelectorAl = root.querySelectorAll) ? void 0 : _root$querySelectorAl.call(root, "table,tbody,thead,tfoot,tr,colgroup")) && 0 !== _root$querySelectorAl.length && arrayForEach(_root$querySelectorAl, structure => {
+                arrayForEach(arraySlice(getChildNodes(structure)), child => {
+                    var nodeType = _readNodeType(child);
+                    if (nodeType === NODE_TYPE.text ? regExpTest(NON_WHITESPACE, child.data) : nodeType === NODE_TYPE.element && !TABLE_CONTENT[stringToLowerCase(_readNodeName(child))]) {
+                        let table = structure;
+                        for (;table && "table" !== stringToLowerCase(_readNodeName(table)); ) table = table === root ? null : getParentNode(table);
+                        if (nodeType = table && table !== root ? getParentNode(table) : null) try {
+                            nodeType.insertBefore(child, table);
+                        } catch (_) {}
+                    }
                 });
-            } catch (_) {
-                arrayPush(DOMPurify.removed, {
-                    attribute: null,
-                    from: element
-                });
-            }
-            if (element.removeAttribute(name), "is" === name) if (RETURN_DOM || RETURN_DOM_FRAGMENT) try {
-                _forceRemove(element);
-            } catch (_) {} else try {
-                element.setAttribute(name, "");
-            } catch (_) {}
-        }
-        function _isClobbered(element) {
-            var realTagName = getNodeName ? getNodeName(element) : null;
-            return "string" == typeof realTagName && "form" === transformCaseFunc(realTagName) && ("string" != typeof element.nodeName || "string" != typeof element.textContent || "function" != typeof element.removeChild || element.attributes !== getAttributes(element) || "function" != typeof element.removeAttribute || "function" != typeof element.setAttribute || "string" != typeof element.namespaceURI || "function" != typeof element.insertBefore || "function" != typeof element.hasChildNodes || element.nodeType !== getNodeType(element) || element.childNodes !== getChildNodes(element));
-        }
-        function _isNode(value) {
-            if (!getNodeType || "object" != typeof value || null === value) return !1;
-            try {
-                return "number" == typeof getNodeType(value);
-            } catch (_) {
-                return !1;
-            }
-        }
-        const formElement = document.createElement("form"), ALL_SVG_TAGS = addToSet({}, [ ...svg$1, ...svgFilters, ...svgDisallowed ]), ALL_MATHML_TAGS = addToSet({}, [ ...mathMl$1, ...mathMlDisallowed ]), _forceRemove = function(node) {
-            arrayPush(DOMPurify.removed, {
-                element: node
             });
-            try {
-                getParentNode(node).removeChild(node);
-            } catch (_) {
-                if (remove(node), !getParentNode(node)) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
+        }, _scrubOwnCharacterData = function(node) {
+            _fosterTableContent(node), node.normalize();
+            var tail, boundary, walker = _createNodeIterator(node, !0);
+            let previousText = null, currentNode = walker.nextNode();
+            for (;currentNode; ) {
+                let data = currentNode.data;
+                regExpTest(NUL, data) && (data = stringReplace(data, NUL, ""), currentNode.data = data), 
+                regExpTest(TMPL_MARKER, data) && (data = _stripTemplateExpressions(data), 
+                currentNode.data = data), data && _readNodeType(currentNode) === NODE_TYPE.text && (previousText && (boundary = (tail = previousText.data)[tail.length - 1] + data[0], 
+                regExpTest(TMPL_MARKER, boundary)) && (previousText.data = _stripTemplateExpressions(tail + data[0])), 
+                previousText = currentNode), currentNode = walker.nextNode();
             }
-        }, _createNodeIterator = function(root) {
-            return createNodeIterator.call(root.ownerDocument || root, root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
+        }, _nodeTypeOf = function(value) {
+            if (!getNodeType || "object" != typeof value || null === value) return null;
+            try {
+                var nodeType = getNodeType(value);
+                return "number" == typeof nodeType ? nodeType : null;
+            } catch (_) {
+                return null;
+            }
         }, _isDocumentFragment = function(value) {
-            if (!getNodeType || "object" != typeof value || null === value) return !1;
-            try {
-                return getNodeType(value) === NODE_TYPE.documentFragment;
-            } catch (_) {
-                return !1;
-            }
+            return _nodeTypeOf(value) === NODE_TYPE.documentFragment;
         };
         function _executeHooks(hooks, currentNode, data) {
             0 !== hooks.length && arrayForEach(hooks, hook => {
                 hook.call(DOMPurify, currentNode, data, CONFIG);
             });
         }
-        function _isValidAttribute(lcTag, lcName, value) {
-            if (FORBID_ATTR[lcName]) return !1;
-            if (SANITIZE_DOM && ("id" === lcName || "name" === lcName) && (value in document || value in formElement)) return !1;
-            var nameIsPermitted = ALLOWED_ATTR[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag);
-            if (!(ALLOW_DATA_ATTR && regExpTest(DATA_ATTR$1, lcName) || ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName))) if (nameIsPermitted) {
-                if (!URI_SAFE_ATTRIBUTES[lcName] && !regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE$1, "")) && ("src" !== lcName && "xlink:href" !== lcName && "href" !== lcName || "script" === lcTag || 0 !== stringIndexOf(value, "data:") || !DATA_URI_TAGS[lcTag]) && (!ALLOW_UNKNOWN_PROTOCOLS || regExpTest(IS_SCRIPT_OR_DATA$1, stringReplace(value, ATTR_WHITESPACE$1, ""))) && value) return !1;
-            } else if (!(_isBasicCustomElement(lcTag) && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(lcTag)) && (CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName) || CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.attributeNameCheck(lcName, lcTag)) || "is" === lcName && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(value)))) return !1;
-            return !0;
-        }
-        const _sanitizeElements = function(currentNode) {
-            var tagName, content;
-            return _executeHooks(hooks.beforeSanitizeElements, currentNode, null), 
-            _isClobbered(currentNode) || (tagName = transformCaseFunc(getNodeName ? getNodeName(currentNode) : currentNode.nodeName), 
-            _executeHooks(hooks.uponSanitizeElement, currentNode, {
-                tagName: tagName,
-                allowedTags: ALLOWED_TAGS
-            }), function(currentNode, tagName) {
-                return SAFE_FOR_XML && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML) || SAFE_FOR_XML && currentNode.namespaceURI === HTML_NAMESPACE && "style" === tagName && _isNode(currentNode.firstElementChild) || currentNode.nodeType === NODE_TYPE.processingInstruction || SAFE_FOR_XML && currentNode.nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, currentNode.data);
-            }(currentNode, tagName)) ? (_forceRemove(currentNode), !0) : !FORBID_TAGS[tagName] && (EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(tagName) || ALLOWED_TAGS[tagName]) ? (getNodeType ? getNodeType(currentNode) : currentNode.nodeType) === NODE_TYPE.element && !function(element) {
-                let parent = getParentNode(element);
-                parent && parent.tagName || (parent = {
-                    namespaceURI: NAMESPACE,
-                    tagName: "template"
-                });
-                var tagName = stringToLowerCase(element.tagName), parentTagName = stringToLowerCase(parent.tagName);
-                return ALLOWED_NAMESPACES[element.namespaceURI] && (element.namespaceURI === SVG_NAMESPACE ? function(tagName, parent, parentTagName) {
-                    return parent.namespaceURI === HTML_NAMESPACE ? "svg" === tagName : parent.namespaceURI === MATHML_NAMESPACE ? "svg" === tagName && ("annotation-xml" === parentTagName || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) : Boolean(ALL_SVG_TAGS[tagName]);
-                }(tagName, parent, parentTagName) : element.namespaceURI === MATHML_NAMESPACE ? function(tagName, parent, parentTagName) {
-                    return parent.namespaceURI === HTML_NAMESPACE ? "math" === tagName : parent.namespaceURI === SVG_NAMESPACE ? "math" === tagName && HTML_INTEGRATION_POINTS[parentTagName] : Boolean(ALL_MATHML_TAGS[tagName]);
-                }(tagName, parent, parentTagName) : element.namespaceURI === HTML_NAMESPACE ? function(tagName, parent, parentTagName) {
-                    return !(parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName] || parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName] || ALL_MATHML_TAGS[tagName]) && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
-                }(tagName, parent, parentTagName) : "application/xhtml+xml" === PARSER_MEDIA_TYPE && ALLOWED_NAMESPACES[element.namespaceURI]);
-            }(currentNode) || ("noscript" === tagName || "noembed" === tagName || "noframes" === tagName) && regExpTest(FALLBACK_TAG_CLOSE, currentNode.innerHTML) ? (_forceRemove(currentNode), 
-            !0) : (SAFE_FOR_TEMPLATES && currentNode.nodeType === NODE_TYPE.text && (content = _stripTemplateExpressions(currentNode.textContent), 
-            currentNode.textContent !== content) && (arrayPush(DOMPurify.removed, {
-                element: currentNode.cloneNode()
-            }), currentNode.textContent = content), _executeHooks(hooks.afterSanitizeElements, currentNode, null), 
-            !1) : function(currentNode, tagName) {
-                if (!FORBID_TAGS[tagName] && _isBasicCustomElement(tagName)) {
-                    if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) return !1;
-                    if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(tagName)) return !1;
-                }
-                if (KEEP_CONTENT && !FORBID_CONTENTS[tagName]) {
-                    var parentNode = getParentNode(currentNode), childNodes = getChildNodes(currentNode);
-                    if (childNodes && parentNode) for (let i = childNodes.length - 1; 0 <= i; --i) {
-                        var hoisted = IN_PLACE ? childNodes[i] : cloneNode(childNodes[i], !0);
-                        parentNode.insertBefore(hoisted, getNextSibling(currentNode));
-                    }
-                }
-                return _forceRemove(currentNode), !0;
-            }(currentNode, tagName);
-        }, RESERVED_CUSTOM_ELEMENT_NAMES = addToSet({}, [ "annotation-xml", "color-profile", "font-face", "font-face-format", "font-face-name", "font-face-src", "font-face-uri", "missing-glyph" ]), _isBasicCustomElement = function(tagName) {
-            return !RESERVED_CUSTOM_ELEMENT_NAMES[stringToLowerCase(tagName)] && regExpTest(CUSTOM_ELEMENT$1, tagName);
-        }, _sanitizeAttributes = function(currentNode) {
-            _executeHooks(hooks.beforeSanitizeAttributes, currentNode, null);
-            var attributes = currentNode.attributes;
-            if (attributes && !_isClobbered(currentNode)) {
-                var hookEvent = {
-                    attrName: "",
-                    attrValue: "",
-                    keepAttr: !0,
-                    allowedAttributes: ALLOWED_ATTR,
-                    forceKeepAttr: void 0
-                };
-                let l = attributes.length;
-                for (var lcTag = transformCaseFunc(currentNode.nodeName); l--; ) {
-                    var name = (attr = attributes[l]).name, namespaceURI = attr.namespaceURI, attr = attr.value, lcName = transformCaseFunc(name);
-                    let value = "value" === name ? attr : stringTrim(attr);
-                    hookEvent.attrName = lcName, hookEvent.attrValue = value, hookEvent.keepAttr = !0, 
-                    hookEvent.forceKeepAttr = void 0, _executeHooks(hooks.uponSanitizeAttribute, currentNode, hookEvent), 
-                    value = hookEvent.attrValue, !SANITIZE_NAMED_PROPS || "id" !== lcName && "name" !== lcName || 0 === stringIndexOf(value, "user-content-") || (_removeAttribute(name, currentNode), 
-                    value = "user-content-" + value), SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i, value) || "attributename" === lcName && stringMatch(value, "href") ? _removeAttribute(name, currentNode) : hookEvent.forceKeepAttr || (hookEvent.keepAttr && (ALLOW_SELF_CLOSE_IN_ATTR || !regExpTest(SELF_CLOSING_TAG, value)) && _isValidAttribute(lcTag, lcName, value = SAFE_FOR_TEMPLATES ? _stripTemplateExpressions(value) : value) ? (value = function(lcTag, lcName, namespaceURI, value) {
-                        if (trustedTypesPolicy && "object" == typeof trustedTypes && "function" == typeof trustedTypes.getAttributeType && !namespaceURI) switch (trustedTypes.getAttributeType(lcTag, lcName)) {
-                          case "TrustedHTML":
-                            return _createTrustedHTML(value);
-
-                          case "TrustedScriptURL":
-                            var scriptUrl = value;
-                            _assertNotInTrustedTypesPolicy(), IN_TRUSTED_TYPES_POLICY++;
-                            try {
-                                return trustedTypesPolicy.createScriptURL(scriptUrl);
-                            } finally {
-                                IN_TRUSTED_TYPES_POLICY--;
-                            }
-                            return;
-                        }
-                        return value;
-                    }(lcTag, lcName, namespaceURI, value)) !== attr && function(currentNode, name, namespaceURI, value) {
-                        try {
-                            namespaceURI ? currentNode.setAttributeNS(namespaceURI, name, value) : currentNode.setAttribute(name, value), 
-                            _isClobbered(currentNode) ? _forceRemove(currentNode) : arrayPop(DOMPurify.removed);
-                        } catch (_) {
-                            _removeAttribute(name, currentNode);
-                        }
-                    }(currentNode, name, namespaceURI, value) : _removeAttribute(name, currentNode));
-                }
-                _executeHooks(hooks.afterSanitizeAttributes, currentNode, null);
+        function _matchesNameCheck(check, name) {
+            if (check instanceof RegExp) return regExpTest(check, name);
+            if (check instanceof Function) {
+                for (var _len = arguments.length, args = new Array(2 < _len ? _len - 2 : 0), _key = 2; _key < _len; _key++) args[_key - 2] = arguments[_key];
+                return Boolean(check(name, ...args));
             }
-        }, _sanitizeShadowDOM2 = function(fragment) {
-            var shadowNode, shadowIterator = _createNodeIterator(fragment);
-            for (_executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null); shadowNode = shadowIterator.nextNode(); ) _executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null), 
-            _sanitizeElements(shadowNode), _sanitizeAttributes(shadowNode), _isDocumentFragment(shadowNode.content) && _sanitizeShadowDOM2(shadowNode.content), 
-            (getNodeType ? getNodeType(shadowNode) : shadowNode.nodeType) === NODE_TYPE.element && (shadowNode = getShadowRoot(shadowNode), 
-            _isDocumentFragment(shadowNode)) && (_sanitizeAttachedShadowRoots(shadowNode), 
-            _sanitizeShadowDOM2(shadowNode));
-            _executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
-        }, _sanitizeAttachedShadowRoots = function(root) {
+            return !1;
+        }
+        function _forkSharedAllowlist(hookList, set, defaultSet, setConfigSet) {
+            return 0 === hookList.length || set !== defaultSet && set !== setConfigSet ? set : cloneSet(set);
+        }
+        function _handleHookDetachedNode(currentNode, root) {
+            return currentNode !== root && null === getParentNode(currentNode) && (IN_PLACE && _neutralizeSubtree(currentNode), 
+            _unmarkVisited(currentNode), !0);
+        }
+        function _isValidAttribute(lcTag, lcName, value) {
+            var nameIsPermitted;
+            return !(FORBID_ATTR[lcName] || _isPatchLinkageAttribute(lcName, lcTag) || SANITIZE_DOM && ("id" === lcName || "name" === lcName) && (value in document || value in formElement)) && (nameIsPermitted = ALLOWED_ATTR[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag), 
+            !(!ALLOW_DATA_ATTR || !regExpTest(DATA_ATTR$1, lcName)) || !(!ALLOW_ARIA_ATTR || !regExpTest(ARIA_ATTR$1, lcName)) || (nameIsPermitted ? !(!URI_SAFE_ATTRIBUTES[lcName] && (nameIsPermitted = stringReplace(value, ATTR_WHITESPACE$1, ""), 
+            !regExpTest(IS_ALLOWED_URI$1, nameIsPermitted)) && ("src" !== lcName && "xlink:href" !== lcName && "href" !== lcName || "script" === lcTag || 0 !== stringIndexOf(value, "data:") || !DATA_URI_TAGS[lcTag]) && (!ALLOW_UNKNOWN_PROTOCOLS || regExpTest(IS_SCRIPT_OR_DATA$1, nameIsPermitted)) && value) : _isBasicCustomElement(lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName, lcTag) || "is" === lcName && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value)));
+        }
+        function _isBasicCustomElement(tagName) {
+            return !RESERVED_CUSTOM_ELEMENT_NAMES[stringToLowerCase(tagName)] && regExpTest(CUSTOM_ELEMENT$1, tagName);
+        }
+        function _isUnsafeAttributeValue(name, value) {
+            return SAFE_FOR_XML && regExpTest(ATTR_VALUE_BREAKOUT, value) || "attributename" === stringToLowerCase(name) && -1 !== stringIndexOf(value, "href");
+        }
+        function _sanitizeNode(node, root) {
+            _sanitizeElements(node, root), _sanitizeAttributes(node, root), _isDocumentFragment(node.content) && _sanitizeShadowDOM2(node.content);
+        }
+        function _sanitizeAttachedShadowRoots(root) {
             for (var stack = [ {
                 node: root,
                 shadow: null
             } ]; 0 < stack.length; ) if ((item = stack.pop()).shadow) _sanitizeShadowDOM2(item.shadow); else {
-                var rootName, item = item.node, isElement = (getNodeType ? getNodeType(item) : item.nodeType) === NODE_TYPE.element, childNodes = getChildNodes(item);
+                var rootName, item = item.node, isElement = _readNodeType(item) === NODE_TYPE.element, childNodes = getChildNodes(item);
                 if (childNodes) for (let i = childNodes.length - 1; 0 <= i; --i) stack.push({
                     node: childNodes[i],
                     shadow: null
@@ -2876,9 +2676,9 @@
                     shadow: null
                 });
             }
-        };
-        return DOMPurify.sanitize = function(dirty) {
-            var currentNode, cfg = 1 < arguments.length && void 0 !== arguments[1] ? arguments[1] : {};
+        }
+        function _sanitize(dirty, argument_1) {
+            var currentNode, argument_1 = 1 < arguments.length && void 0 !== argument_1 ? argument_1 : {};
             let body = null, returnNode = null;
             if ("string" != typeof (dirty = (IS_EMPTY_INPUT = !dirty) ? "\x3c!--\x3e" : dirty) && !_isNode(dirty) && "string" != typeof (dirty = function(value) {
                 switch (typeof value) {
@@ -2910,55 +2710,207 @@
                 }
             }(dirty))) throw typeErrorCreate("dirty is not a string, aborting");
             if (!DOMPurify.isSupported) return dirty;
-            if (SET_CONFIG ? (ALLOWED_TAGS = SET_CONFIG_ALLOWED_TAGS, ALLOWED_ATTR = SET_CONFIG_ALLOWED_ATTR) : _parseConfig(cfg), 
-            (0 < hooks.uponSanitizeElement.length || 0 < hooks.uponSanitizeAttribute.length) && (ALLOWED_TAGS = clone(ALLOWED_TAGS)), 
-            0 < hooks.uponSanitizeAttribute.length && (ALLOWED_ATTR = clone(ALLOWED_ATTR)), 
-            DOMPurify.removed = [], cfg = IN_PLACE && "string" != typeof dirty && _isNode(dirty)) {
-                if ("string" == typeof (nn = getNodeName ? getNodeName(dirty) : dirty.nodeName)) {
-                    var nn = transformCaseFunc(nn);
-                    if (!ALLOWED_TAGS[nn] || FORBID_TAGS[nn]) throw typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
-                }
-                if (_isClobbered(dirty)) throw typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
-                try {
-                    _sanitizeAttachedShadowRoots(dirty);
-                } catch (error) {
-                    throw _neutralizeRoot(dirty), error;
-                }
-            } else if (_isNode(dirty)) (nn = (body = _initDocument("\x3c!----\x3e")).ownerDocument.importNode(dirty, !0)).nodeType === NODE_TYPE.element && "BODY" === nn.nodeName || "HTML" === nn.nodeName ? body = nn : body.appendChild(nn), 
-            _sanitizeAttachedShadowRoots(nn); else {
-                if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && -1 === dirty.indexOf("<")) return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(dirty) : dirty;
+            SET_CONFIG ? (ALLOWED_TAGS = SET_CONFIG_ALLOWED_TAGS, ALLOWED_ATTR = SET_CONFIG_ALLOWED_ATTR) : _parseConfig(argument_1), 
+            ACTIVE_CONFIG = CONFIG, DOMPurify.removed = [], argument_1 = IN_PLACE && "string" != typeof dirty && _isNode(dirty);
+            let inPlaceNodes = [];
+            var outerVisited = IN_PLACE_VISITED, outerReturns = IN_PLACE_RETURNS;
+            if (argument_1) {
+                root = dirty, SAFE_FOR_XML && _walkTree(root, node => {
+                    var nodeType = _readNodeType(node);
+                    if (nodeType === NODE_TYPE.processingInstruction || nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, node.data)) {
+                        try {
+                            remove(node);
+                        } catch (_) {}
+                        return !1;
+                    }
+                    if (nodeType === NODE_TYPE.element) {
+                        nodeType = node, node = transformCaseFunc(_readNodeName(node));
+                        try {
+                            nodeType.hasAttribute && nodeType.hasAttribute("patchsrc") && nodeType.removeAttribute("patchsrc"), 
+                            nodeType.hasAttribute && nodeType.hasAttribute("for") && _isPatchLinkageAttribute("for", node) && nodeType.removeAttribute("for");
+                        } catch (_) {}
+                    }
+                    return !0;
+                }), inPlaceNodes = _collectLiveNodes(dirty);
+                var root = _readNodeName(dirty);
+                if ("string" == typeof root && (root = transformCaseFunc(root), 
+                !ALLOWED_TAGS[root] || FORBID_TAGS[root])) throw _failClosed(dirty, inPlaceNodes), 
+                typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
+                if (_isClobbered(dirty)) throw _failClosed(dirty, inPlaceNodes), 
+                typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
+                IN_PLACE_VISITED = setCreate(), IN_PLACE_RETURNS = mapCreate();
+            } else if (_isNode(dirty)) (root = (body = _initDocument("\x3c!----\x3e")).ownerDocument.importNode(dirty, !0)).nodeType === NODE_TYPE.element && "BODY" === root.nodeName || "HTML" === root.nodeName ? body = root : body.appendChild(root), 
+            _sanitizeAttachedShadowRoots(body); else {
+                if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && -1 === dirty.indexOf("<")) return _signOutput(dirty);
                 if (!(body = _initDocument(dirty))) return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : "";
             }
             body && FORCE_BODY && _forceRemove(body.firstChild);
-            var nodeIterator = _createNodeIterator(cfg ? dirty : body);
+            var walkRoot = argument_1 ? dirty : body;
             try {
-                for (;currentNode = nodeIterator.nextNode(); ) _sanitizeElements(currentNode), 
-                _sanitizeAttributes(currentNode), _isDocumentFragment(currentNode.content) && _sanitizeShadowDOM2(currentNode.content);
+                argument_1 && _sanitizeAttachedShadowRoots(dirty);
+                for (var nodeIterator = _createNodeIterator(walkRoot); currentNode = nodeIterator.nextNode(); ) _sanitizeNode(currentNode, walkRoot);
+                argument_1 && !function(root, before) {
+                    const visited = IN_PLACE_VISITED;
+                    let original = null;
+                    const getOriginal = () => (original || (original = setCreate(), 
+                    arrayForEach(before, beforeNode => {
+                        setAdd(original, beforeNode);
+                    })), original);
+                    for (let round = 0; ;round++) {
+                        var live = _collectLiveNodes(root);
+                        const containers = [ root ];
+                        let pending = !1;
+                        if (arrayForEach(live, node => {
+                            _readNodeType(node) === NODE_TYPE.documentFragment ? arrayPush(containers, node) : pending || setHas(visited, node) || (pending = setHas(getOriginal(), node));
+                        }), !pending) return;
+                        if (8 <= round) throw typeErrorCreate("the tree kept changing during in-place sanitization; refusing to return it");
+                        arrayForEach(containers, (container, index) => {
+                            !function(container, inShadow, root, original) {
+                                for (var node, iterator = _createNodeIterator(container); node = iterator.nextNode(); ) setHas(original, node) && !setHas(IN_PLACE_VISITED, node) && (inShadow && _executeHooks(hooks.uponSanitizeShadowNode, node, null), 
+                                _sanitizeNode(node, root));
+                            }(container, 0 < index, root, getOriginal());
+                        });
+                    }
+                }(dirty, inPlaceNodes);
             } catch (error) {
-                throw cfg && _neutralizeRoot(dirty), error;
+                throw argument_1 && _failClosed(dirty, inPlaceNodes), error;
+            } finally {
+                IN_PLACE_VISITED = outerVisited, IN_PLACE_RETURNS = outerReturns;
             }
-            if (cfg) return arrayForEach(DOMPurify.removed, entry => {
-                if (entry.element) for (var stack = [ entry.element ]; 0 < stack.length; ) {
-                    var node = stack.pop(), childNodes = ((getNodeType ? getNodeType(node) : node.nodeType) === NODE_TYPE.element && function(element) {
-                        var attributes = getAttributes(element);
-                        if (attributes) for (let i = attributes.length - 1; 0 <= i; --i) {
-                            var attribute = (attribute = attributes[i]) && attribute.name;
-                            if ("string" == typeof attribute && !ALLOWED_ATTR[transformCaseFunc(attribute)]) try {
-                                element.removeAttribute(attribute);
-                            } catch (_) {}
-                        }
-                    }(node), getChildNodes(node));
-                    if (childNodes) for (let i = childNodes.length - 1; 0 <= i; --i) stack.push(childNodes[i]);
-                }
-            }), SAFE_FOR_TEMPLATES && _scrubTemplateExpressions2(dirty), dirty;
+            if (argument_1) {
+                if (_neutralizeDiscarded(dirty, inPlaceNodes)) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
+                return SAFE_FOR_TEMPLATES && _scrubTemplateExpressions2(dirty), 
+                dirty;
+            }
             if (RETURN_DOM) {
                 if (SAFE_FOR_TEMPLATES && _scrubTemplateExpressions2(body), RETURN_DOM_FRAGMENT) for (returnNode = createDocumentFragment.call(body.ownerDocument); body.firstChild; ) returnNode.appendChild(body.firstChild); else returnNode = body;
                 return returnNode = ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmode ? importNode.call(originalDocument, returnNode, !0) : returnNode;
             }
+            SAFE_FOR_TEMPLATES && _scrubOwnCharacterData(body);
             let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
-            return WHOLE_DOCUMENT && ALLOWED_TAGS["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name) && (serializedHTML = "<!DOCTYPE " + body.ownerDocument.doctype.name + ">\n" + serializedHTML), 
-            SAFE_FOR_TEMPLATES && (serializedHTML = _stripTemplateExpressions(serializedHTML)), 
-            trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(serializedHTML) : serializedHTML;
+            return _signOutput(serializedHTML = WHOLE_DOCUMENT && ALLOWED_TAGS["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name) ? "<!DOCTYPE " + body.ownerDocument.doctype.name + ">\n" + serializedHTML : serializedHTML);
+        }
+        const _sanitizeElements = function(currentNode, root) {
+            var node = currentNode;
+            if (IN_PLACE_VISITED) {
+                setAdd(IN_PLACE_VISITED, node);
+                var returns = mapGet(IN_PLACE_RETURNS, node);
+                if (void 0 !== returns) {
+                    if (8 <= returns) throw typeErrorCreate("the tree kept changing during in-place sanitization; refusing to return it");
+                    mapSet(IN_PLACE_RETURNS, node, returns + 1);
+                }
+            }
+            return _executeHooks(hooks.beforeSanitizeElements, currentNode, null), 
+            !!_handleHookDetachedNode(currentNode, root) || (_isClobbered(currentNode) ? (_forceRemove(currentNode), 
+            !0) : (node = transformCaseFunc(_readNodeName(currentNode)), returns = _readNodeType(currentNode), 
+            ALLOWED_TAGS = _forkSharedAllowlist(hooks.uponSanitizeElement, ALLOWED_TAGS, DEFAULT_ALLOWED_TAGS, SET_CONFIG_ALLOWED_TAGS), 
+            _executeHooks(hooks.uponSanitizeElement, currentNode, {
+                tagName: node,
+                allowedTags: ALLOWED_TAGS
+            }), !!_handleHookDetachedNode(currentNode, root) || (function(currentNode, tagName, nodeType) {
+                return SAFE_FOR_XML && nodeType === NODE_TYPE.element && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML) || SAFE_FOR_XML && nodeType === NODE_TYPE.element && function(currentNode, tagName) {
+                    var isVoid = Boolean(VOID_ELEMENTS[tagName]), literal = Boolean(LITERAL_TEXT_ELEMENTS[tagName]);
+                    return (isVoid || literal || ESCAPABLE_TEXT_ELEMENTS[tagName]) && _readNamespaceURI(currentNode) === HTML_NAMESPACE && (isVoid ? currentNode.hasChildNodes() : _isNode(currentNode.firstElementChild) || literal && "string" == typeof currentNode.textContent && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent));
+                }(currentNode, tagName) || nodeType === NODE_TYPE.processingInstruction || SAFE_FOR_XML && nodeType === NODE_TYPE.comment && regExpTest(COMMENT_UNSAFE, currentNode.data);
+            }(currentNode, node, returns) ? (_forceRemove(currentNode), !0) : !(!FORBID_TAGS[node] && (EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(node) || ALLOWED_TAGS[node]) || !function(currentNode, tagName, root) {
+                if (FORBID_TAGS[tagName] || !_isBasicCustomElement(tagName) || !_matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) {
+                    if (KEEP_CONTENT && !FORBID_CONTENTS[tagName] && !FORBID_CONTENTS[stringToLowerCase(tagName)]) {
+                        var parentNode = getParentNode(currentNode), childNodes = getChildNodes(currentNode);
+                        if (childNodes && parentNode) for (let i = childNodes.length - 1; 0 <= i; --i) {
+                            var hoisted = currentNode === root ? cloneNode(childNodes[i], !0) : childNodes[i];
+                            parentNode.insertBefore(hoisted, getNextSibling(currentNode));
+                        }
+                    }
+                    return _forceRemove(currentNode), 1;
+                }
+            }(currentNode, node, root)) || (returns === NODE_TYPE.element && !function(element) {
+                var elementNamespace = _readNamespaceURI(element), tagName = stringToLowerCase(_readNodeName(element)), element = getParentNode(element);
+                let parentNamespace = NAMESPACE, parentTagName = "template";
+                return element && _readNodeType(element) === NODE_TYPE.element && (parentNamespace = _readNamespaceURI(element), 
+                parentTagName = stringToLowerCase(_readNodeName(element))), ALLOWED_NAMESPACES[elementNamespace] && (elementNamespace === SVG_NAMESPACE ? function(tagName, parentNamespace, parentTagName) {
+                    return parentNamespace === HTML_NAMESPACE ? "svg" === tagName : parentNamespace === MATHML_NAMESPACE ? "svg" === tagName && ("annotation-xml" === parentTagName || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) : Boolean(ALL_SVG_TAGS[tagName]);
+                }(tagName, parentNamespace, parentTagName) : elementNamespace === MATHML_NAMESPACE ? function(tagName, parentNamespace, parentTagName) {
+                    return parentNamespace === HTML_NAMESPACE ? "math" === tagName : parentNamespace === SVG_NAMESPACE ? "math" === tagName && HTML_INTEGRATION_POINTS[parentTagName] : Boolean(ALL_MATHML_TAGS[tagName]);
+                }(tagName, parentNamespace, parentTagName) : elementNamespace === HTML_NAMESPACE ? function(tagName, parentNamespace, parentTagName) {
+                    return !(parentNamespace === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName] || parentNamespace === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName] || ALL_MATHML_TAGS[tagName]) && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
+                }(tagName, parentNamespace, parentTagName) : "application/xhtml+xml" === PARSER_MEDIA_TYPE);
+            }(currentNode) || ("noscript" === node || "noembed" === node || "noframes" === node) && regExpTest(FALLBACK_TAG_CLOSE, currentNode.innerHTML) ? (_forceRemove(currentNode), 
+            !0) : (SAFE_FOR_TEMPLATES && returns === NODE_TYPE.text && (node = currentNode.textContent) !== (returns = _stripTemplateExpressions(node)) && (arrayPush(DOMPurify.removed, {
+                element: currentNode.cloneNode()
+            }), currentNode.textContent = returns), _executeHooks(hooks.afterSanitizeElements, currentNode, null), 
+            _handleHookDetachedNode(currentNode, root))))));
+        }, RESERVED_CUSTOM_ELEMENT_NAMES = addToSet({}, [ "annotation-xml", "color-profile", "font-face", "font-face-format", "font-face-name", "font-face-src", "font-face-uri", "missing-glyph" ]), _sanitizeAttributes = function(currentNode, root) {
+            if (_executeHooks(hooks.beforeSanitizeAttributes, currentNode, null), 
+            !_handleHookDetachedNode(currentNode, root)) {
+                var node, node = currentNode, attributes = _readNodeType(node) === NODE_TYPE.element ? getAttributes(node) : null;
+                if (attributes && !_isClobbered(currentNode)) {
+                    var hookEvent = {
+                        attrName: "",
+                        attrValue: "",
+                        keepAttr: !0,
+                        allowedAttributes: ALLOWED_ATTR = _forkSharedAllowlist(hooks.uponSanitizeAttribute, ALLOWED_ATTR, DEFAULT_ALLOWED_ATTR, SET_CONFIG_ALLOWED_ATTR),
+                        forceKeepAttr: void 0
+                    };
+                    let l = attributes.length;
+                    for (var lcTag = transformCaseFunc(_readNodeName(currentNode)); l--; ) {
+                        var attr = attributes[l];
+                        if (attr) {
+                            var name = attr.name, namespaceURI = attr.namespaceURI, attrValue = attr.value, lcName = transformCaseFunc(name);
+                            let value = "value" === name ? attrValue : stringTrim(attrValue), recreatedNamedProp = !1;
+                            hookEvent.attrName = lcName, hookEvent.attrValue = value, 
+                            hookEvent.keepAttr = !0, hookEvent.forceKeepAttr = void 0, 
+                            _executeHooks(hooks.uponSanitizeAttribute, currentNode, hookEvent), 
+                            value = hookEvent.attrValue, !SANITIZE_NAMED_PROPS || "id" !== lcName && "name" !== lcName || 0 === stringIndexOf(value, "user-content-") || (_removeAttribute(name, currentNode, attr), 
+                            value = "user-content-" + value, recreatedNamedProp = !0), 
+                            _isUnsafeAttributeValue(name, value) ? _removeAttribute(name, currentNode, attr) : hookEvent.forceKeepAttr || (hookEvent.keepAttr && (ALLOW_SELF_CLOSE_IN_ATTR || !regExpTest(SELF_CLOSING_TAG, value)) && _isValidAttribute(lcTag, lcName, value = SAFE_FOR_TEMPLATES ? _stripTemplateExpressions(value) : value) ? (value = function(lcTag, lcName, namespaceURI, value) {
+                                if (trustedTypesPolicy && "object" == typeof trustedTypes && "function" == typeof trustedTypes.getAttributeType && !namespaceURI) switch (trustedTypes.getAttributeType(lcTag, lcName)) {
+                                  case "TrustedHTML":
+                                    return _createTrustedHTML(value);
+
+                                  case "TrustedScriptURL":
+                                    var scriptUrl = value;
+                                    _assertNotInTrustedTypesPolicy(), IN_TRUSTED_TYPES_POLICY++;
+                                    try {
+                                        return trustedTypesPolicy.createScriptURL(scriptUrl);
+                                    } finally {
+                                        IN_TRUSTED_TYPES_POLICY--;
+                                    }
+                                    return;
+                                }
+                                return value;
+                            }(lcTag, lcName, namespaceURI, value)) !== attrValue && function(currentNode, name, namespaceURI, value) {
+                                try {
+                                    return namespaceURI ? currentNode.setAttributeNS(namespaceURI, name, value) : currentNode.setAttribute(name, value), 
+                                    !_isClobbered(currentNode) || (_forceRemove(currentNode), 
+                                    0);
+                                } catch (_) {
+                                    return _removeAttribute(name, currentNode), 
+                                    0;
+                                }
+                            }(currentNode, name, namespaceURI, value) && recreatedNamedProp && arrayPop(DOMPurify.removed) : _removeAttribute(name, currentNode, attr));
+                        }
+                    }
+                    _executeHooks(hooks.afterSanitizeAttributes, currentNode, null), 
+                    _handleHookDetachedNode(currentNode, root);
+                }
+            }
+        }, _sanitizeShadowDOM2 = function(fragment) {
+            var shadowNode, shadowIterator = _createNodeIterator(fragment);
+            for (_executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null); shadowNode = shadowIterator.nextNode(); ) _executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null), 
+            _sanitizeNode(shadowNode, fragment), _readNodeType(shadowNode) === NODE_TYPE.element && (shadowNode = getShadowRoot(shadowNode), 
+            _isDocumentFragment(shadowNode)) && (_sanitizeAttachedShadowRoots(shadowNode), 
+            _sanitizeShadowDOM2(shadowNode));
+            SAFE_FOR_TEMPLATES && _scrubOwnCharacterData(fragment), _executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
+        };
+        return DOMPurify.sanitize = function(dirty) {
+            var cfg = 1 < arguments.length && void 0 !== arguments[1] ? arguments[1] : {}, outerConfig = ACTIVE_CONFIG, outerTags = ALLOWED_TAGS, outerAttr = ALLOWED_ATTR, outerRemoved = DOMPurify.removed;
+            ACTIVE_CONFIG = null;
+            try {
+                return _sanitize(dirty, cfg);
+            } finally {
+                (ACTIVE_CONFIG = outerConfig) && (SET_CONFIG || _parseConfig(outerConfig), 
+                ALLOWED_TAGS = outerTags, ALLOWED_ATTR = outerAttr, DOMPurify.removed = outerRemoved);
+            }
         }, DOMPurify.setConfig = function() {
             _parseConfig(0 < arguments.length && void 0 !== arguments[0] ? arguments[0] : {}), 
             SET_CONFIG = !0, SET_CONFIG_ALLOWED_TAGS = ALLOWED_TAGS, SET_CONFIG_ALLOWED_ATTR = ALLOWED_ATTR;
@@ -2966,7 +2918,9 @@
             CONFIG = null, SET_CONFIG = !1, SET_CONFIG_ALLOWED_TAGS = null, SET_CONFIG_ALLOWED_ATTR = null, 
             trustedTypesPolicy = defaultTrustedTypesPolicy, emptyHTML = "";
         }, DOMPurify.isValidAttribute = function(tag, attr, value) {
-            return CONFIG || _parseConfig({}), _isValidAttribute(tag = transformCaseFunc(tag), attr = transformCaseFunc(attr), value);
+            CONFIG || _parseConfig({});
+            var tag = transformCaseFunc(tag), lcName = transformCaseFunc(attr);
+            return ("string" != typeof value || !(_isUnsafeAttributeValue(attr, value) || !ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(SELF_CLOSING_TAG, value))) && _isValidAttribute(tag, lcName, value);
         }, DOMPurify.addHook = function(entryPoint, hookFunction) {
             "function" == typeof hookFunction && objectHasOwnProperty(hooks, entryPoint) && arrayPush(hooks[entryPoint], hookFunction);
         }, DOMPurify.removeHook = function(entryPoint, hookFunction) {
@@ -3123,7 +3077,8 @@
     !function(ibis) {
         var each = ibis.each, isDomSafe = ibis.util.URI.isDomSafe, filteredUrlAttrs = ibis.makeMap("src,href,data,background,action,formaction,poster,xlink:href");
         ibis.html.Sanitizer = function(settings, schema) {
-            var self = this, special = schema.getSpecialElements(), uid = 0;
+            var self = this, special = schema.getSpecialElements(), uid = 0, stored = (self.mode = null, 
+            !1);
             function isBooleanAttribute(name) {
                 var boolAttrMap = schema.getBoolAttrs();
                 return boolAttrMap[name] || boolAttrMap[name.toLowerCase()];
@@ -3135,9 +3090,17 @@
             function processNode(node, evt) {
                 if (1 === node.nodeType) {
                     !function(node) {
-                        if (self.mode) for (var name, attrs = node.attributes, tag = node.tagName.toLowerCase(), i = attrs.length - 1; 0 <= i; i--) 0 === (name = attrs[i].name.toLowerCase()).indexOf("data-mce-on") ? ("restore" === self.mode && settings.allow_event_attributes && node.setAttribute(name.substr(9), attrs[i].value), 
-                        node.removeAttribute(name)) : "store" === self.mode && 0 === name.indexOf("on") && (settings.allow_event_attributes && schema.isValid(tag, name) && node.setAttribute("data-mce-" + name, attrs[i].value), 
-                        node.removeAttribute(name));
+                        var tag, allow, live;
+                        self.mode && (tag = node.tagName.toLowerCase(), allow = settings.allow_event_attributes, 
+                        live = [], Array.prototype.slice.call(node.attributes).forEach(function(attr) {
+                            var name = attr.name.toLowerCase(), value = attr.value;
+                            0 === name.indexOf("on") ? live.push(attr) : /^data-mce-(object$|html$|p-)/.test(name) ? "store" !== self.mode || stored && (allow || 0 !== name.indexOf("data-mce-p-on")) || node.removeAttribute(attr.name) : 0 !== name.indexOf("data-mce-on") || (name = name.substr(9), 
+                            "store" === self.mode && stored && allow && schema.isValid(tag, name)) || (node.removeAttribute(attr.name), 
+                            "restore" === self.mode && allow && !node.hasAttribute(name) && node.setAttribute(name, value));
+                        }), "store" === self.mode) && live.forEach(function(attr) {
+                            var name = attr.name.toLowerCase(), value = attr.value;
+                            node.removeAttribute(attr.name), allow && schema.isValid(tag, name) && node.setAttribute("data-mce-" + name, value);
+                        });
                     }(node);
                     var tag = node.tagName.toLowerCase();
                     if ("body" !== tag) if (node.hasAttribute("data-mce-root")) evt && (evt.allowedTags[tag] = !0); else if (node.hasAttribute("data-mce-type")) evt && (evt.allowedTags[tag] = !0); else if (node.hasAttribute("data-mce-bogus")) evt || removeNode(node); else {
@@ -3167,48 +3130,55 @@
                     parent.removeChild(node);
                 }
             }
-            self.mode = null, this.sanitize = function(body, mimeType) {
-                if (!1 !== settings.sanitize_html) return function(body, mimeType) {
-                    for (var purifier = purify(), mimeType = (purifier.removeAllHooks(), 
-                    purifier.addHook("uponSanitizeElement", function(node, data) {
-                        processNode(node, data);
-                    }), purifier.addHook("uponSanitizeAttribute", function(node, data) {
-                        var attrName = data.attrName.toLowerCase(), attrValue = data.attrValue, tag = node.tagName.toLowerCase();
-                        data.keepAttr = shouldKeepAttribute(attrName, attrValue, tag), 
-                        data.keepAttr ? settings.allow_svg_data_urls && data.attrValue.startsWith("data:image/svg+xml") ? data.forceKeepAttr = !0 : (isBooleanAttribute(attrName) && (data.attrValue = attrName), 
-                        data.allowedAttributes[attrName] = !0) : node.hasAttribute("data-mce-type") && [ "id", "class", "style" ].includes(attrName) && (data.forceKeepAttr = !0);
-                    }), function(mimeType) {
-                        return mimeType = {
-                            IN_PLACE: !0,
-                            ALLOW_UNKNOWN_PROTOCOLS: !0,
-                            ALLOWED_TAGS: [ "#comment", "#cdata-section", "body" ],
-                            ALLOWED_ATTR: [],
-                            PARSER_MEDIA_TYPE: mimeType,
-                            SAFE_FOR_XML: !0
-                        }, settings.allow_script_urls ? mimeType.ALLOWED_URI_REGEXP = /.*/ : settings.allow_html_data_urls && (mimeType.ALLOWED_URI_REGEXP = /^(?!(\w+script|mhtml):)/i), 
-                        (schema.isValid("script") || schema.isValid("style")) && (mimeType.FORCE_BODY = !0), 
-                        mimeType;
-                    }(mimeType)), toRename = ("string" == typeof body && (mimeType.RETURN_DOM = !1), 
-                    purifier.sanitize(body, mimeType), body.querySelectorAll ? body.querySelectorAll("[data-mce-rename]") : []), r = toRename.length; r--; ) {
-                        for (var orig = toRename[r], outputName = orig.getAttribute("data-mce-rename"), renamed = (orig.removeAttribute("data-mce-rename"), 
-                        document.createElement(outputName)), attrs = orig.attributes, a = attrs.length - 1; 0 <= a; a--) renamed.setAttribute(attrs[a].name, attrs[a].value);
-                        for (;orig.firstChild; ) renamed.appendChild(orig.firstChild);
-                        orig.parentNode && orig.parentNode.replaceChild(renamed, orig);
-                    }
-                    return purifier.removed = [], body;
-                }(body, mimeType);
-                for (var node, iterator = document.createNodeIterator(body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT); node = iterator.nextNode(); ) processNode(node), 
-                1 === node.nodeType && function(node) {
-                    for (var attrs = node.attributes, tag = node.tagName.toLowerCase(), i = attrs.length - 1; 0 <= i; i--) {
-                        var name = attrs[i].name;
-                        if (!shouldKeepAttribute(name, attrs[i].value, tag)) {
-                            if (node.hasAttribute("data-mce-type") && [ "id", "class", "style" ].includes(name)) continue;
-                            node.removeAttribute(name);
-                        }
-                        isBooleanAttribute(name) && node.setAttribute(name, name);
-                    }
-                }(node);
-                return body;
+            this.sanitize = function(body, mimeType, isStored) {
+                stored = !!isStored;
+                try {
+                    return function(body, mimeType) {
+                        if (!1 !== settings.sanitize_html) return function(body, mimeType) {
+                            for (var purifier = purify_default(), mimeType = (purifier.removeAllHooks(), 
+                            purifier.addHook("uponSanitizeElement", function(node, data) {
+                                processNode(node, data);
+                            }), purifier.addHook("uponSanitizeAttribute", function(node, data) {
+                                var attrName = data.attrName.toLowerCase(), attrValue = data.attrValue, tag = node.tagName.toLowerCase();
+                                data.keepAttr = shouldKeepAttribute(attrName, attrValue, tag), 
+                                data.keepAttr ? settings.allow_svg_data_urls && data.attrValue.startsWith("data:image/svg+xml") ? data.forceKeepAttr = !0 : (isBooleanAttribute(attrName) && (data.attrValue = attrName), 
+                                data.allowedAttributes[attrName] = !0) : node.hasAttribute("data-mce-type") && [ "id", "class", "style" ].includes(attrName) && (data.forceKeepAttr = !0);
+                            }), function(mimeType) {
+                                return mimeType = {
+                                    IN_PLACE: !0,
+                                    ALLOW_UNKNOWN_PROTOCOLS: !0,
+                                    ALLOWED_TAGS: [ "#comment", "#cdata-section", "body" ],
+                                    ALLOWED_ATTR: [],
+                                    PARSER_MEDIA_TYPE: mimeType,
+                                    SAFE_FOR_XML: !0
+                                }, settings.allow_script_urls ? mimeType.ALLOWED_URI_REGEXP = /.*/ : settings.allow_html_data_urls && (mimeType.ALLOWED_URI_REGEXP = /^(?!(\w+script|mhtml):)/i), 
+                                (schema.isValid("script") || schema.isValid("style")) && (mimeType.FORCE_BODY = !0), 
+                                mimeType;
+                            }(mimeType)), toRename = ("string" == typeof body && (mimeType.RETURN_DOM = !1), 
+                            purifier.sanitize(body, mimeType), body.querySelectorAll ? body.querySelectorAll("[data-mce-rename]") : []), r = toRename.length; r--; ) {
+                                for (var orig = toRename[r], outputName = orig.getAttribute("data-mce-rename"), renamed = (orig.removeAttribute("data-mce-rename"), 
+                                document.createElement(outputName)), attrs = orig.attributes, a = attrs.length - 1; 0 <= a; a--) renamed.setAttribute(attrs[a].name, attrs[a].value);
+                                for (;orig.firstChild; ) renamed.appendChild(orig.firstChild);
+                                orig.parentNode && orig.parentNode.replaceChild(renamed, orig);
+                            }
+                            return purifier.removed = [], body;
+                        }(body, mimeType);
+                        for (var node, iterator = document.createNodeIterator(body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT); node = iterator.nextNode(); ) processNode(node), 
+                        1 === node.nodeType && function(node) {
+                            for (var attrs = node.attributes, tag = node.tagName.toLowerCase(), i = attrs.length - 1; 0 <= i; i--) {
+                                var name = attrs[i].name;
+                                if (!shouldKeepAttribute(name, attrs[i].value, tag)) {
+                                    if (node.hasAttribute("data-mce-type") && [ "id", "class", "style" ].includes(name)) continue;
+                                    node.removeAttribute(name);
+                                }
+                                isBooleanAttribute(name) && node.setAttribute(name, name);
+                            }
+                        }(node);
+                        return body;
+                    }(body, mimeType);
+                } finally {
+                    stored = !1;
+                }
             };
         };
     }(ibis), function(ibis) {
@@ -3261,10 +3231,10 @@
                     FilterNode.matchNode(nodeFilters, attributeFilters, node, matches);
                 }
                 args = args || {};
-                var blockElements = extend(makeMap("script,style,head,html,body,title,meta,param"), schema.getBlockElements()), nonEmptyElements = schema.getNonEmptyElements(), shortEndedElements = schema.getShortEndedElements(), validate = settings.validate, rootBlockName = ("forced_root_block" in args ? args : settings).forced_root_block, whitespaceElements = schema.getWhiteSpaceElements(), textRootBlockElements = schema.getTextRootBlockElements(), startWhiteSpaceRegExp = /^[ \t\r\n]+/, endWhiteSpaceRegExp = /[ \t\r\n]+$/, allWhiteSpaceRegExp = /[ \t\r\n]+/g, html = function(html, rootName, format) {
-                    var mimeType = "xhtml" === format ? "application/xhtml+xml" : "text/html", isSpecialRoot = !!schema.getSpecialElements()[rootName.toLowerCase()], rootName = isSpecialRoot ? `<${rootName}>${html}</${rootName}>` : html, format = nativeParser.parseFromString("xhtml" === format ? `<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>${rootName}</body></html>` : /^[\s]*<head/i.test(html) || /^[\s]*<html/i.test(html) || /^[\s]*<!DOCTYPE/i.test(html) ? `<html>${rootName}</html>` : `<body>${rootName}</body>`, mimeType).body, format = Sanitizer.sanitize(format, mimeType);
+                var blockElements = extend(makeMap("script,style,head,html,body,title,meta,param"), schema.getBlockElements()), nonEmptyElements = schema.getNonEmptyElements(), shortEndedElements = schema.getShortEndedElements(), validate = settings.validate, rootBlockName = ("forced_root_block" in args ? args : settings).forced_root_block, whitespaceElements = schema.getWhiteSpaceElements(), textRootBlockElements = schema.getTextRootBlockElements(), startWhiteSpaceRegExp = /^[ \t\r\n]+/, endWhiteSpaceRegExp = /[ \t\r\n]+$/, allWhiteSpaceRegExp = /[ \t\r\n]+/g, html = function(html, rootName, format, stored) {
+                    var mimeType = "xhtml" === format ? "application/xhtml+xml" : "text/html", isSpecialRoot = !!schema.getSpecialElements()[rootName.toLowerCase()], rootName = isSpecialRoot ? `<${rootName}>${html}</${rootName}>` : html, format = nativeParser.parseFromString("xhtml" === format ? `<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>${rootName}</body></html>` : /^[\s]*<head/i.test(html) || /^[\s]*<html/i.test(html) || /^[\s]*<!DOCTYPE/i.test(html) ? `<html>${rootName}</html>` : `<body>${rootName}</body>`, mimeType).body, format = Sanitizer.sanitize(format, mimeType, stored);
                     return isSpecialRoot && format.firstChild || format;
-                }(html, rootName = (args.context || settings.root_name).toLowerCase(), args.format), [ rootName, html ] = (TransparentElements.updateChildren(schema, html), 
+                }(html, rootName = (args.context || settings.root_name).toLowerCase(), args.format, !0 === args.stored), [ rootName, html ] = (TransparentElements.updateChildren(schema, html), 
                 function transferChildren(parent, nativeParent, specialElements) {
                     for (var parentName = parent.name, isSpecial = (parentName in specialElements && "title" !== parentName && "textarea" !== parentName && "noscript" !== parentName), childNodes = nativeParent.childNodes, ni = 0, nl = childNodes.length; ni < nl; ni++) {
                         var nativeChild = childNodes[ni], nodeType = nativeChild.nodeType, nodeName = nativeChild.nodeName.toLowerCase(), newNode = new Node(nodeName, nodeType);
@@ -3596,7 +3566,7 @@
                 return create(clientRect.left, clientRect.top, clientRect.width, clientRect.height);
             }
         };
-    }(ibis), ibis.dom = {}, phone = ibis.dom, mouseEventRe = /^(?:mouse|contextmenu)|click/, 
+    }(ibis), ibis.dom = {}, tablet = ibis.dom, mouseEventRe = /^(?:mouse|contextmenu)|click/, 
     deprecated = {
         keyLocation: 1,
         layerX: 1,
@@ -3607,7 +3577,7 @@
         keyIdentifier: 1,
         mozPressure: 1,
         path: 1
-    }, phone.EventUtils = EventUtils, phone.Event = new EventUtils(), phone.Event.bind(window, "ready", function() {}), 
+    }, tablet.EventUtils = EventUtils, tablet.Event = new EventUtils(), tablet.Event.bind(window, "ready", function() {}), 
     ibis.dom.TreeWalker = function(startNode, rootNode) {
         var node = startNode;
         function findSibling(node, startName, siblingName, shallow) {
@@ -3639,16 +3609,15 @@
             }(node, "previousSibling", shallow);
         };
     }, function(ibis) {
-        var each = ibis.each, is = ibis.is, isWebKit = ibis.isWebKit, isIE = ibis.isIE, Entities = ibis.html.Entities, whiteSpaceRegExp = /^[ \t\r\n]*$/, Arr = ibis.util.Arr;
+        var each = ibis.each, is = ibis.is, isWebKit = ibis.isWebKit, Entities = ibis.html.Entities, whiteSpaceRegExp = /^[ \t\r\n]*$/, Arr = ibis.util.Arr;
         function stringToArray(value) {
             return Array.isArray(value) ? value : "string" == typeof value ? value.split(" ") : [];
         }
         ibis.dom.DOMUtils = function(d, s) {
             var blockElementsMap;
             this.doc = d, this.win = window, this.files = {}, this.cssFlicker = !1, 
-            this.counter = 0, this.stdMode = !ibis.isIE || 8 <= d.documentMode, 
-            this.boxModel = !ibis.isIE || "CSS1Compat" == d.compatMode || this.stdMode, 
-            this.hasOuterHTML = "outerHTML" in d.createElement("a"), this.settings = s = ibis.extend({
+            this.counter = 0, this.stdMode = !0, this.boxModel = !0, this.hasOuterHTML = "outerHTML" in d.createElement("a"), 
+            this.settings = s = ibis.extend({
                 keep_values: !1,
                 hex_colors: 1
             }, s), this.schema = s.schema, this.styles = new ibis.html.Styles({
@@ -3681,7 +3650,7 @@
             },
             clone: function(node, deep) {
                 var clone, doc, self = this;
-                return !isIE || ibis.isIE11 || 1 !== node.nodeType || deep ? node.cloneNode(deep) : (doc = self.doc, 
+                return 1 !== node.nodeType || deep ? node.cloneNode(deep) : (doc = self.doc, 
                 deep ? clone.firstChild : (clone = doc.createElement(node.nodeName), 
                 each(self.getAttribs(node), function(attr) {
                     self.setAttrib(clone, attr.nodeName, self.getAttrib(node, attr.nodeName));
@@ -3692,12 +3661,12 @@
                 return s && this.get(s.root_element) || this.doc.body;
             },
             getViewPort: function(w) {
-                var d = (w = w || this.win).document, d = this.boxModel ? d.documentElement : d.body;
+                var b = (w = w || this.win).document.documentElement;
                 return {
-                    x: w.pageXOffset || d.scrollLeft,
-                    y: w.pageYOffset || d.scrollTop,
-                    w: w.innerWidth || d.clientWidth,
-                    h: w.innerHeight || d.clientHeight
+                    x: w.pageXOffset || b.scrollLeft,
+                    y: w.pageYOffset || b.scrollTop,
+                    w: w.innerWidth || b.clientWidth,
+                    h: w.innerHeight || b.clientHeight
                 };
             },
             getRect: function(e) {
@@ -3842,7 +3811,7 @@
                 return this.run(node, function(node) {
                     var child, parent = node.parentNode;
                     if (!parent) return null;
-                    if (keep_children) for (;child = node.firstChild; ) !ibis.isIE || 3 !== child.nodeType || child.nodeValue ? parent.insertBefore(child, node) : node.removeChild(child);
+                    if (keep_children) for (;child = node.firstChild; ) 3 !== child.nodeType || child.nodeValue ? parent.insertBefore(child, node) : node.removeChild(child);
                     return parent.removeChild(node);
                 });
             },
@@ -3859,8 +3828,7 @@
                     na = na.replace(/-(\D)/g, function(a, b) {
                         return b.toUpperCase();
                     }), self.pixelStyles.test(na) && (ibis.is(v, "number") || /^[\-0-9\.]+$/.test(v)) && (v += "px"), 
-                    s[na = "float" == na ? ibis.isIE && ibis.isIE < 12 ? "styleFloat" : "cssFloat" : na] = v || "", 
-                    self.settings.update_styles && (v = self.serializeStyle(self.parseStyle(e.style.cssText), e.nodeName), 
+                    s[na = "float" == na ? "cssFloat" : na] = v || "", self.settings.update_styles && (v = self.serializeStyle(self.parseStyle(e.style.cssText), e.nodeName), 
                     self.setAttrib(e, "data-mce-style", v));
                 });
             },
@@ -3940,58 +3908,16 @@
                     });
                 });
             },
+            isInternalAttribute: function(name) {
+                return "_" === (name = String(name || "").trim().toLowerCase()).charAt(0) || -1 !== name.indexOf("-mce-");
+            },
             getAttrib: function(e, n, dv) {
                 var v;
-                if (!(e = this.get(e)) || 1 !== e.nodeType) return void 0 !== dv && dv;
-                if (is(dv) || (dv = ""), /^(src|href|style|coords|shape)$/.test(n) && (v = e.getAttribute("data-mce-" + n))) return v;
-                if (v = (v = isIE && this.props[n] && (v = e[this.props[n]]) && v.nodeValue ? v.nodeValue : v) || e.getAttribute(n, 2), 
-                /^(checked|compact|declare|defer|disabled|ismap|multiple|nohref|noshade|nowrap|readonly|selected)$/.test(n)) return !0 === e[this.props[n]] && "" === v || v ? n : "";
-                if ("FORM" === e.nodeName && e.getAttributeNode(n)) return e.getAttributeNode(n).nodeValue;
-                if ("style" === n && (v = v || e.style.cssText) && (v = this.serializeStyle(this.parseStyle(v), e.nodeName), 
+                return (e = this.get(e)) && 1 === e.nodeType ? (is(dv) || (dv = ""), 
+                /^(src|href|style|coords|shape)$/.test(n) && (v = e.getAttribute("data-mce-" + n)) ? v : (v = v || e.getAttribute(n, 2), 
+                /^(checked|compact|declare|defer|disabled|ismap|multiple|nohref|noshade|nowrap|readonly|selected)$/.test(n) ? !0 === e[this.props[n]] && "" === v || v ? n : "" : "FORM" === e.nodeName && e.getAttributeNode(n) ? e.getAttributeNode(n).nodeValue : ("style" === n && (v = v || e.style.cssText) && (v = this.serializeStyle(this.parseStyle(v), e.nodeName), 
                 this.settings.keep_values) && !this._isRes(v) && e.setAttribute("data-mce-style", v), 
-                isWebKit && "class" === n && (v = v && v.replace(/(apple|webkit)\-[a-z\-]+/gi, "")), 
-                isIE) switch (n) {
-                  case "rowspan":
-                  case "colspan":
-                    1 === v && (v = "");
-                    break;
-
-                  case "size":
-                    "+0" !== v && 20 !== v && 0 !== v || (v = "");
-                    break;
-
-                  case "width":
-                  case "height":
-                  case "vspace":
-                  case "checked":
-                  case "disabled":
-                  case "readonly":
-                    0 === v && (v = "");
-                    break;
-
-                  case "hspace":
-                    -1 === v && (v = "");
-                    break;
-
-                  case "maxlength":
-                  case "tabindex":
-                    32768 !== v && 2147483647 !== v && "32768" !== v || (v = "");
-                    break;
-
-                  case "multiple":
-                  case "compact":
-                  case "noshade":
-                  case "nowrap":
-                    return 65535 === v ? n : dv;
-
-                  case "shape":
-                    v = v.toLowerCase();
-                    break;
-
-                  default:
-                    0 === n.indexOf("on") && (v = v && (v = "" + v).replace(/^function\s+\w+\(\)\s+\{\s+(.*)\s+\}$/, "$1"));
-                }
-                return null != v && "" !== v ? "" + v : dv;
+                null != (v = isWebKit && "class" === n ? v && v.replace(/(apple|webkit)\-[a-z\-]+/gi, "") : v) && "" !== v ? "" + v : dv))) : void 0 !== dv && dv;
             },
             setValue: function(n, value) {
                 if (!(n = this.get(n)) || 1 !== n.nodeType) return null;
@@ -4006,7 +3932,7 @@
                 var r, x = 0, y = 0, d = this.doc, body = d.body;
                 if (ro = ro || body, n = this.get(n)) {
                     if (ro === body && n.getBoundingClientRect && "static" === this.getStyle(body, "position", !0)) return n = n.getBoundingClientRect(), 
-                    body = this.boxModel ? d.documentElement : d.body, {
+                    body = d.documentElement, {
                         x: x = n.left + (d.documentElement.scrollLeft || d.body.scrollLeft) - body.clientTop,
                         y: y = n.top + (d.documentElement.scrollTop || d.body.scrollTop) - body.clientLeft
                     };
@@ -4080,20 +4006,8 @@
                 return (p || "mce_") + this.counter++;
             },
             setHTML: function(element, html) {
-                var self = this;
-                return self.run(element, function(element) {
-                    if (isIE) {
-                        for (;element.firstChild; ) element.removeChild(element.firstChild);
-                        try {
-                            element.innerHTML = "<br />" + html, element.removeChild(element.firstChild);
-                        } catch (ex) {
-                            var newElement = self.create("div");
-                            newElement.innerHTML = "<br />" + html, each(ibis.grep(newElement.childNodes), function(node, i) {
-                                i && element.canHaveHTML && element.appendChild(node);
-                            });
-                        }
-                    } else element.innerHTML = html;
-                    return html;
+                return this.run(element, function(element) {
+                    return element.innerHTML = html;
                 });
             },
             getOuterHTML: function(elm) {
@@ -4103,19 +4017,14 @@
             },
             setOuterHTML: function(e, h, d) {
                 var self = this;
-                function setHTML(e, h, d) {
-                    var n;
-                    for ((d = d.createElement("body")).innerHTML = h, n = d.lastChild; n; ) self.insertAfter(n.cloneNode(!0), e), 
-                    n = n.previousSibling;
-                    self.remove(e);
-                }
                 return this.run(e, function(e) {
-                    if (1 == (e = self.get(e)).nodeType) if (d = d || e.ownerDocument || self.doc, 
-                    isIE) try {
-                        isIE && 1 == e.nodeType ? e.outerHTML = h : setHTML(e, h, d);
-                    } catch (ex) {
-                        setHTML(e, h, d);
-                    } else setHTML(e, h, d);
+                    1 == (e = self.get(e)).nodeType && (d = d || e.ownerDocument || self.doc, 
+                    function(e, h, d) {
+                        var n;
+                        for ((d = d.createElement("body")).innerHTML = h, n = d.lastChild; n; ) self.insertAfter(n.cloneNode(!0), e), 
+                        n = n.previousSibling;
+                        self.remove(e);
+                    }(e, h, d));
                 });
             },
             decode: Entities.decode,
@@ -4200,16 +4109,7 @@
                 }), o));
             },
             getAttribs: function(n) {
-                var o;
-                return (n = this.get(n)) ? isIE && (o = [], "OBJECT" != n.nodeName) ? ("OPTION" === n.nodeName && this.getAttrib(n, "selected") && o.push({
-                    specified: 1,
-                    nodeName: "selected"
-                }), n.cloneNode(!1).outerHTML.replace(/<\/?[\w:\-]+ ?|=[\"][^\"]+\"|=\'[^\']+\'|=[\w\-]+|>/gi, "").replace(/[\w:\-]+/gi, function(a) {
-                    o.push({
-                        specified: 1,
-                        nodeName: a
-                    });
-                }), o) : n.attributes : [];
+                return (n = this.get(n)) ? n.attributes : [];
             },
             isEmpty: function(node, elements) {
                 var i, attributes, type, whitespace, walker, name, brCount = 0;
@@ -5413,11 +5313,6 @@
     function copy(editor, evt) {
         !evt.isDefaultPrevented() && hasSelectedContent(editor) && setClipboardData(evt, getData(editor), fallback(editor), noop);
     }
-    function parseCssToRules(content) {
-        var doc = document.implementation.createHTMLDocument(""), styleElement = document.createElement("style");
-        return styleElement.textContent = content, doc.body.appendChild(styleElement), 
-        styleElement.sheet.cssRules;
-    }
     function noop() {}
     function setClipboardData(evt, data, fallback, done) {
         !function(clipboardData, html, text) {
@@ -5469,7 +5364,7 @@
             return !!editor.dom.getParent(editor.selection.getStart(), "td.mceSelected,th.mceSelected", editor.getBody());
         }(editor);
     }
-    var tablet = Object.freeze({
+    windowsPhone = Object.freeze({
         __proto__: null,
         hasData: hasData,
         getData: getData$1,
@@ -5478,7 +5373,13 @@
         },
         setData: setData,
         clearData: clearData
-    }), DomParser$2 = ibis.html.DomParser, Schema$1 = ibis.html.Schema, each$6 = ibis.each, DOM = ibis.DOM, mceInternalUrlPrefix = "data:text/mce-internal,";
+    });
+    function parseCssToRules(content) {
+        var doc = document.implementation.createHTMLDocument(""), styleElement = document.createElement("style");
+        return styleElement.textContent = content, doc.body.appendChild(styleElement), 
+        styleElement.sheet.cssRules;
+    }
+    var DomParser$2 = ibis.html.DomParser, Schema$1 = ibis.html.Schema, each$5 = ibis.each, DOM = ibis.DOM, mceInternalUrlPrefix = "data:text/mce-internal,";
     function hasContentType(clipboardContent, mimeType) {
         return mimeType in clipboardContent && 0 < clipboardContent[mimeType].length;
     }
@@ -5526,7 +5427,6 @@
             return s1 || s2 ? "\xa0" : " ";
         } ], /<br class="Apple-interchange-newline">/g, /^<meta[^>]+>/g, /<br>$/i, /&nbsp;$/ ]);
     }
-    var each$5 = ibis.each;
     function convertToPixels(v) {
         if (-1 === v.indexOf("px")) {
             if (0 === parseInt(v, 10)) return 0;
@@ -5690,7 +5590,7 @@
         }), value.toLowerCase();
     }
     var each$4 = ibis.each, Schema = ibis.html.Schema, DomParser$1 = ibis.html.DomParser, Serializer$1 = ibis.html.Serializer, Node$2 = ibis.html.Node;
-    var each$3 = ibis.each, isIE$1 = ibis.isIE || ibis.isIE12;
+    var each$3 = ibis.each;
     function setup$2(editor) {
         editor.onPastePreProcess.add(function(editor, o) {
             !function(editor, o) {
@@ -5956,10 +5856,6 @@
                 }(editor, o.node), each$3(dom.select("img", o.node), function(el) {
                     var src = dom.getAttrib(el, "src");
                     !src || /^(file:|data:image)\//i.test(src) ? settings.paste_upload_data_images ? dom.setAttrib(el, "data-mce-upload-marker", "1") : dom.remove(el) : dom.setAttrib(el, "src", editor.convertURL(src));
-                }), isIE$1 && each$3(dom.select("a", o.node), function(el) {
-                    each$3(dom.select("font,u"), function(n) {
-                        dom.remove(n, 1);
-                    });
                 }), settings.paste_remove_tags && dom.remove(dom.select(settings.paste_remove_tags, o.node), 1), 
                 settings.paste_keep_tags && (tags = settings.paste_keep_tags, dom.remove(dom.select("*:not(" + tags + ")", o.node), 1)), 
                 settings.paste_remove_spans ? dom.remove(dom.select("span", o.node), 1) : each$3(dom.select("span", o.node), function(n) {
@@ -5987,7 +5883,7 @@
             stack = []), newlineFollows && i++;
             return 1 === blocks.length ? blocks[0] : rootAttrs + blocks.join(rootTag + rootAttrs) + rootTag;
         }(text, rootTag, rootAttrs) : text.replace(/\r?\n/g, "<br>");
-    }, each$2 = ibis.each, VK = ibis.VK, DomParser = ibis.html.DomParser, Serializer = ibis.html.Serializer, BlobCache = ibis.file.BlobCache, Env = ibis.util.Env, isIE = ibis.isIE || ibis.isIE12;
+    }, each$2 = ibis.each, VK = ibis.VK, DomParser = ibis.html.DomParser, Serializer = ibis.html.Serializer, BlobCache = ibis.file.BlobCache, Env = ibis.util.Env;
     function isKeyboardPasteEvent(e) {
         return VK.metaKeyPressed(e) && 86 == e.keyCode || e.shiftKey && 45 == e.keyCode;
     }
@@ -6022,12 +5918,12 @@
         }(editor, o.content), editor.settings.paste_process_stylesheets && (o.content = function(content) {
             var div = DOM.create("div", {}, content), styles = {}, css = "", styles = ibis.extend(styles, function(content) {
                 var classes = {};
-                return content = parseCssToRules(content), each$6(content, function(r) {
+                return content = parseCssToRules(content), each$5(content, function(r) {
                     var styles;
-                    r.selectorText && (styles = {}, each$6(r.style, function(name) {
+                    r.selectorText && (styles = {}, each$5(r.style, function(name) {
                         var value = r.style.getPropertyValue(name);
                         "" !== value && "normal" !== value && "inherit" !== value && "none" !== value && "initial" !== value && (styles[name] = value);
-                    }), each$6(r.selectorText.split(","), function(selector) {
+                    }), each$5(r.selectorText.split(","), function(selector) {
                         0 != (selector = selector.trim()).indexOf(".mce") && -1 === selector.indexOf(".mce-") && -1 === selector.indexOf(".mso-") && Object.values(styles).length && (classes[selector] = {
                             styles: styles,
                             text: r.cssText
@@ -6035,7 +5931,7 @@
                     }));
                 }), classes;
             }(content));
-            return each$6(styles, function(value, selector) {
+            return each$5(styles, function(value, selector) {
                 return -1 !== selector.indexOf("Mso") || -1 !== selector.indexOf(":") || 0 === selector.indexOf("@") || void DOM.setStyles(DOM.select(selector, div), value.styles);
             }), css && div.prepend(DOM.create("style", {
                 type: "text/css"
@@ -6096,8 +5992,10 @@
             new RegExp(m[1], m[2] || "")) : new RegExp(s), o.content = o.content.replace(re, "");
         }))), editor.onPasteBeforeInsert.dispatch(editor, o), o.terminate || function(editor, content) {
             var validate = editor.settings.validate;
-            editor.settings.validate = !0, editor.execCommand("mceInsertContent", !1, content), 
-            editor.settings.validate = validate;
+            editor.settings.validate = !0, editor.execCommand("mceInsertContent", !1, {
+                content: content,
+                paste: !0
+            }), editor.settings.validate = validate;
         }(editor, o.content));
     }
     function insertClipboardContent(editor, clipboardContent, internal, pasteAsPlainText) {
@@ -6148,21 +6046,13 @@
     function setup$1(editor, pasteBin) {
         var keyboardPastePlainTextState, keyboardPasteTimeStamp = 0;
         function getContentAndInsert(e) {
-            var clipboardTimer = new Date().getTime(), clipboardContent = function(editor, clipboardEvent) {
+            var content, clipboardTimer = new Date().getTime(), clipboardContent = function(editor, clipboardEvent) {
                 return hasHtmlOrText(clipboardEvent = getDataTransferItems(e.clipboardData || e.dataTransfer || editor.getDoc().dataTransfer)) || "Files" in clipboardEvent ? (clearData(), 
                 clipboardEvent) : hasData() ? (editor = getData$1(), clearData(), 
                 editor) : clipboardEvent;
-            }(editor), clipboardDelay = new Date().getTime() - clipboardTimer;
-            function isKeyBoardPaste() {
-                return "drop" != e.type && new Date().getTime() - keyboardPasteTimeStamp - clipboardDelay < 1e3;
-            }
-            var content, internal = hasContentType(clipboardContent, "x-ibis/html"), pasteAsPlainText = keyboardPastePlainTextState;
+            }(editor), clipboardTimer = new Date().getTime() - clipboardTimer, internal = hasContentType(clipboardContent, "x-ibis/html"), pasteAsPlainText = keyboardPastePlainTextState;
             !(keyboardPastePlainTextState = !1) !== editor.settings.paste_plain_text || internal || (pasteAsPlainText = !0), 
-            e.isDefaultPrevented() || isBrokenAndroidClipboardEvent(e) || (isKeyBoardPaste() || e.preventDefault(), 
-            !isIE || isKeyBoardPaste() && !e.ieFake || hasContentType(clipboardContent, "text/html") || (pasteBin.create(), 
-            editor.dom.bind(editor.dom.get("mcepastebin"), "paste", function(e) {
-                e.stopPropagation();
-            }), editor.getDoc().execCommand("Paste", !1, null), clipboardContent["text/html"] = pasteBin.getHtml()), 
+            e.isDefaultPrevented() || isBrokenAndroidClipboardEvent(e) || ("drop" != e.type && new Date().getTime() - keyboardPasteTimeStamp - clipboardTimer < 1e3 || e.preventDefault(), 
             (content = (content = clipboardContent)["text/plain"]) && 0 === content.indexOf("file://")) || !hasHtmlOrText(clipboardContent) && pasteImageData(editor, e, pasteBin.getLastRng() || editor.selection.getRng()) ? pasteBin.remove() : (isHtmlPaste(clipboardContent) || (clipboardTimer = pasteBin.getHtml(), 
             pasteBin.isDefaultContent(clipboardTimer) ? pasteAsPlainText = !0 : clipboardContent["text/html"] = clipboardTimer), 
             isHtmlPaste(clipboardContent) ? (e.preventDefault(), internal = internal || isMarked(clipboardContent["text/html"]), 
@@ -6272,7 +6162,7 @@
             }
         };
     }
-    ibis.clipboard.FakeClipboard = tablet;
+    ibis.clipboard.FakeClipboard = windowsPhone;
     function getEl(editor) {
         return editor.dom.get("mcepastebin");
     }
@@ -6298,14 +6188,6 @@
                         return before + ' style="' + value + '"' + after;
                     }) : content;
                 }(editor, o.content));
-            }), (ibis.isIE || ibis.isIE12) && editor.onPastePostProcess.add(function(editor, o) {
-                o.isWordContent || (o.content = function(editor, html) {
-                    var blockElements = [];
-                    return each$5(editor.schema.getBlockElements(), function(block, blockName) {
-                        blockElements.push(blockName);
-                    }), html = filter(html, [ [ new RegExp("(?:<br>&nbsp;[\\s\\r\\n]+|<br>)*(<\\/?(" + blockElements.join("|") + ")[^>]*>)(?:<br>&nbsp;[\\s\\r\\n]+|<br>)*", "g"), "$1" ] ]), 
-                    filter(html, [ [ /<br><br>/g, "<BR><BR>" ], [ /<br>/g, " " ], [ /<BR><BR>/g, "<br>" ] ]);
-                }(editor, o.content));
             });
         }(editor), setup$2(editor), editor.onPreInit.add(function() {
             !function(editor) {
@@ -6317,24 +6199,26 @@
                     var dataTransfer = e.dataTransfer;
                     dataTransfer && dataTransfer.files && 0 < dataTransfer.files.length && e.preventDefault();
                 }), editor.dom.bind(editor.getBody(), "drop", function(e) {
-                    var dropContent, internal, content, rng = getCaretRangeFromEvent(editor, e);
+                    var dropContent, internal, content, copy, rng = getCaretRangeFromEvent(editor, e);
                     e.isDefaultPrevented() || (internal = hasContentType(dropContent = getDataTransferItems(e.dataTransfer), "x-ibis/html") || draggingInternallyState, 
                     (hasHtmlOrText(dropContent) && !function(content) {
                         return (content = content["text/plain"]) && 0 === content.indexOf("file://");
                     }(dropContent) || !pasteImageData(e, rng)) && rng && !1 !== editor.settings.paste_filter_drop && (content = dropContent["x-ibis/html"] || dropContent["text/html"] || dropContent["text/plain"], 
                     content = editor.settings.paste_plain_text && dropContent["text/plain"] || content) && (e.preventDefault(), 
-                    Delay.setEditorTimeout(editor, function() {
-                        editor.undoManager.add(), internal && (editor.execCommand("Delete", !1, null, {
+                    copy = e.altKey || e.ctrlKey, Delay.setEditorTimeout(editor, function() {
+                        editor.undoManager.add(), internal && !copy && (dragItem = editor.dom.getParent(editor.selection.getStart(), "li"), 
+                        editor.execCommand("Delete", !1, null, {
                             skip_undo: !0
-                        }), editor.selection.getRng().deleteContents()), setFocusedRange(editor, rng), 
-                        content = trimHtml(content);
-                        var data = {};
-                        !dropContent["text/html"] || editor.settings.paste_plain_text ? data.text = content : (content = function(content) {
-                            return content = DOM.create("div", {}, content), each$6(DOM.select("[style]", content), function(elm) {
+                        }), editor.selection.getRng().deleteContents(), dragItem) && dragItem.parentNode && editor.dom.isEmpty(dragItem) && !dragItem.contains(rng.startContainer) && (dragList = dragItem.parentNode, 
+                        editor.dom.remove(dragItem), editor.dom.isEmpty(dragList)) && editor.dom.remove(dragList), 
+                        setFocusedRange(editor, rng), content = trimHtml(content);
+                        var dragList, dragItem = {};
+                        !dropContent["text/html"] || editor.settings.paste_plain_text ? dragItem.text = content : (content = function(content) {
+                            return content = DOM.create("div", {}, content), each$5(DOM.select("[style]", content), function(elm) {
                                 elm.setAttribute("style", elm.getAttribute("data-mce-style") || "");
                             }), content.innerHTML;
-                        }(content), data.content = content, data.internal = internal || draggingInternallyState), 
-                        editor.execCommand("mceInsertClipboardContent", !1, data, {
+                        }(content), dragItem.content = content, dragItem.internal = internal || draggingInternallyState), 
+                        editor.execCommand("mceInsertClipboardContent", !1, dragItem, {
                             skip_undo: !0
                         });
                     })));
@@ -6345,7 +6229,7 @@
                     content = editor.selection.getContent({
                         contextual: !0
                     })) && (content = function(content) {
-                        return content = DOM.create("div", {}, content), each$6(DOM.select("[style]", content), function(elm) {
+                        return content = DOM.create("div", {}, content), each$5(DOM.select("[style]", content), function(elm) {
                             var style = elm.getAttribute("style");
                             style && elm.setAttribute("data-mce-style", style);
                         }), content.innerHTML;
@@ -6531,15 +6415,8 @@
         }, ibis.dom.BookmarkManager = BookmarkManager;
     }(ibis), function(ibis) {
         var Dispatcher = ibis.util.Dispatcher, VK = ibis.VK;
-        function hasContentEditableState(node, value) {
-            if (node && 1 === node.nodeType) {
-                if (node.contentEditable === value) return !0;
-                if (node.getAttribute("data-mce-contenteditable") === value) return !0;
-            }
-            return !1;
-        }
         ibis.dom.ControlSelection = function(selection, editor) {
-            var selectedElm, selectedElmGhost, resizeHelper, resizeHandles, selectedHandle, lastMouseDownEvent, startX, startY, selectedElmX, selectedElmY, startW, startH, ratio, resizeStarted, width, height, startScrollWidth, startScrollHeight, dom = editor.dom, each = ibis.each, editableDoc = editor.getDoc(), rootDocument = document, isIE = ibis.isIE && ibis.isIE < 11, abs = Math.abs, round = Math.round, rootElement = editor.getBody();
+            var selectedElm, selectedElmGhost, resizeHelper, resizeHandles, selectedHandle, startX, startY, selectedElmX, selectedElmY, startW, startH, ratio, resizeStarted, width, height, startScrollWidth, startScrollHeight, dom = editor.dom, each = ibis.each, editableDoc = editor.getDoc(), rootDocument = document, abs = Math.abs, round = Math.round, rootElement = editor.getBody();
             function isResizable(elm) {
                 var selector = editor.settings.object_resizing;
                 return !1 !== selector && ("string" != typeof selector && (selector = "table,img,[data-mce-resize]"), 
@@ -6581,8 +6458,7 @@
                 dom.unbind(editableDoc, "mouseup touchend", endGhostResize), rootDocument != editableDoc && (dom.unbind(rootDocument, "mousemove touchmove", resizeGhostElement), 
                 dom.unbind(rootDocument, "mouseup touchend", endGhostResize)), dom.remove(selectedElmGhost), 
                 dom.remove(resizeHelper), dom.removeClass(selectedElm, "mce-resizing"), 
-                isIE && "TABLE" != selectedElm.nodeName || showResizeRect(selectedElm), 
-                editor.onObjectResized.dispatch(editor, selectedElm, width, height), 
+                showResizeRect(selectedElm), editor.onObjectResized.dispatch(editor, selectedElm, width, height), 
                 dom.setAttrib(selectedElm, "style", dom.getAttrib(selectedElm, "style")), 
                 editor.nodeChanged();
             }
@@ -6592,9 +6468,8 @@
                 selectedElmX = position.x, selectedElmY = position.y, position = targetElm.getBoundingClientRect(), 
                 targetWidth = position.width || position.right - position.left, 
                 targetHeight = position.height || position.bottom - position.top, 
-                selectedElm != targetElm && (detachResizeStartListener(), selectedElm = targetElm, 
-                width = height = 0), editor.onObjectSelected.dispatch(editor, targetElm), 
-                isResizable(targetElm) ? each(resizeHandles, function(handle, name) {
+                selectedElm != targetElm && (selectedElm = targetElm, width = height = 0), 
+                editor.onObjectSelected.dispatch(editor, targetElm), isResizable(targetElm) ? each(resizeHandles, function(handle, name) {
                     var handleElm;
                     function startDrag(e) {
                         startX = e.screenX, startY = e.screenY, startW = selectedElm.clientWidth, 
@@ -6627,7 +6502,7 @@
                         class: "mce-resizehandle mce-resizehandle-" + name,
                         unselectable: !0,
                         style: "cursor:" + name + "-resize;"
-                    }), 11 === isIE && (handleElm.contentEditable = !1), dom.bind(handleElm, "mousedown", function(e) {
+                    }), dom.bind(handleElm, "mousedown", function(e) {
                         e.stopImmediatePropagation(), e.preventDefault(), startDrag(e);
                     }), handle.elm = handleElm, dom.setStyles(handleElm, {
                         left: targetWidth * handle[0] + selectedElmX - handleElm.offsetWidth / 2,
@@ -6642,7 +6517,6 @@
                 dom.remove(handleElm));
             }
             function updateResizeRect(e) {
-                var startElm;
                 function isChildOrEqual(node, parent) {
                     if (node) do {
                         if (node === parent) return 1;
@@ -6651,44 +6525,8 @@
                 resizeStarted || editor.removed || editor !== ibis.activeEditor || (each(dom.select("img[data-mce-selected][data-mce-resize],hr[data-mce-selected][data-mce-resize],span[data-mce-selected][data-mce-resize]"), function(img) {
                     img.removeAttribute("data-mce-selected");
                 }), e = "mousedown" == e.type ? e.target : selection.getNode(), 
-                isChildOrEqual(e = dom.closest(e, isIE ? "table" : "table,img,[data-mce-resize]")[0], rootElement) && (disableGeckoResize(), 
-                isChildOrEqual(startElm = selection.getStart(!0), e)) && isChildOrEqual(selection.getEnd(!0), e) && (!isIE || e != startElm && "IMG" !== startElm.nodeName) ? showResizeRect(e) : hideResizeRect());
-            }
-            function attachEvent(elm, name, func) {
-                elm && elm.attachEvent && elm.attachEvent("on" + name, func);
-            }
-            function detachEvent(elm, name, func) {
-                elm && elm.detachEvent && elm.detachEvent("on" + name, func);
-            }
-            function resizeNativeStart(e) {
-                var name, corner, cornerX, cornerY, target = e.srcElement, e = target.getBoundingClientRect(), relativeX = lastMouseDownEvent.clientX - e.left, relativeY = lastMouseDownEvent.clientY - e.top;
-                for (name in resizeHandles) if (corner = resizeHandles[name], cornerX = target.offsetWidth * corner[0], 
-                cornerY = target.offsetHeight * corner[1], abs(cornerX - relativeX) < 8 && abs(cornerY - relativeY) < 8) {
-                    selectedHandle = corner;
-                    break;
-                }
-                resizeStarted = !0, editor.onObjectResizeStart.dispatch(editor, selectedElm, selectedElm.clientWidth, selectedElm.clientHeight), 
-                editor.getDoc().selection.empty(), showResizeRect(target, name, lastMouseDownEvent);
-            }
-            function isWithinContentEditableFalse(elm) {
-                return hasContentEditableState(function(root, node) {
-                    for (;node && node != root; ) {
-                        if (hasContentEditableState(node, "true") || hasContentEditableState(node, "false")) return node;
-                        node = node.parentNode;
-                    }
-                    return null;
-                }(editor.getBody(), elm), "false");
-            }
-            function nativeControlSelect(e) {
-                var target = e.srcElement;
-                isWithinContentEditableFalse(target) ? function(e) {
-                    e.preventDefault ? e.preventDefault() : e.returnValue = !1;
-                }(e) : target != selectedElm && (editor.onObjectSelected.dispatch(editor, target), 
-                detachResizeStartListener(), 0 === target.id.indexOf("mceResizeHandle") ? e.returnValue = !1 : "IMG" != target.nodeName && "TABLE" != target.nodeName || (hideResizeRect(), 
-                attachEvent(selectedElm = target, "resizestart", resizeNativeStart)));
-            }
-            function detachResizeStartListener() {
-                detachEvent(selectedElm, "resizestart", resizeNativeStart);
+                isChildOrEqual(e = dom.closest(e, "table,img,[data-mce-resize]")[0], rootElement) && (disableGeckoResize(), 
+                isChildOrEqual(selection.getStart(!0), e)) && isChildOrEqual(selection.getEnd(!0), e) ? showResizeRect(e) : hideResizeRect());
             }
             function unbindResizeHandleEvents() {
                 for (var name in resizeHandles) (name = resizeHandles[name]).elm && (dom.unbind(name.elm), 
@@ -6699,20 +6537,6 @@
                     editor.getDoc().execCommand("enableObjectResizing", !1, !1);
                 } catch (ex) {}
             }
-            function controlSelect(elm) {
-                var ctrlRng;
-                if (isIE) {
-                    ctrlRng = editableDoc.body.createControlRange();
-                    try {
-                        return ctrlRng.addElement(elm), ctrlRng.select(), !0;
-                    } catch (ex) {}
-                }
-            }
-            function selectControl(editor, e) {
-                var target = e.target, nodeName = target.nodeName;
-                resizeStarted || !/^(TABLE|IMG|HR)$/.test(nodeName) || isWithinContentEditableFalse(target) || (editor.selection.select(target, "TABLE" == nodeName), 
-                "mousedown" == e.type && editor.nodeChanged());
-            }
             return editor.onObjectSelected = new Dispatcher(), editor.onObjectResizeStart = new Dispatcher(), 
             editor.onObjectResized = new Dispatcher(), resizeHandles = {
                 nw: [ 0, 0, -1, -1 ],
@@ -6720,22 +6544,7 @@
                 se: [ 1, 1, 1, 1 ],
                 sw: [ 0, 1, -1, 1 ]
             }, editor.onInit.add(function(editor) {
-                isIE ? (editor.onObjectResized.add(function(editor, e) {
-                    "TABLE" != e.target.nodeName && (hideResizeRect(), controlSelect(e.target));
-                }), attachEvent(rootElement, "controlselect", nativeControlSelect), 
-                editor.onMouseDown.add(function(editor, e) {
-                    lastMouseDownEvent = e;
-                })) : (disableGeckoResize(), (11 <= ibis.isIE || ibis.isIE12) && (editor.onClick.add(selectControl), 
-                editor.onMouseDown.add(selectControl), editor.dom.bind(rootElement, "mscontrolselect", function(e) {
-                    function delayedSelect(node) {
-                        setTimeout(function() {
-                            editor.selection.select(node);
-                        }, 0);
-                    }
-                    isWithinContentEditableFalse(e.target) ? (e.preventDefault(), 
-                    delayedSelect(e.target)) : /^(TABLE|IMG|HR)$/.test(e.target.nodeName) && (e.preventDefault(), 
-                    "IMG" == e.target.tagName) && delayedSelect(e.target);
-                }))), callback = function(e) {
+                disableGeckoResize(), callback = function(e) {
                     updateResizeRect(e);
                 }, (func = function() {
                     var args = arguments;
@@ -6766,10 +6575,8 @@
                 showResizeRect: showResizeRect,
                 hideResizeRect: hideResizeRect,
                 updateResizeRect: updateResizeRect,
-                controlSelect: controlSelect,
                 destroy: function() {
-                    selectedElm = selectedElmGhost = null, isIE && (detachResizeStartListener(), 
-                    detachEvent(rootElement, "controlselect", nativeControlSelect));
+                    selectedElm = selectedElmGhost = null;
                 }
             };
         };
@@ -6798,9 +6605,13 @@
                 this.setRng(rng));
             },
             getContextualFragment: function(rng, frag) {
-                var ed = this.editor, dom = this.dom, node = rng.commonAncestorContainer;
+                var ed = this.editor, dom = this.dom;
+                function isList(elm) {
+                    return elm && /^(UL|OL)$/.test(elm.nodeName);
+                }
+                var node = rng.commonAncestorContainer;
                 if (node === ed.getBody()) return frag;
-                var wrapped, tableCells = dom.select("td[data-mce-selected], th[data-mce-selected], td.mceSelected, th.mceSelected", node);
+                var list, wrapped, tableCells = dom.select("td[data-mce-selected], th[data-mce-selected], td.mceSelected, th.mceSelected", node);
                 if (tableCells.length) {
                     var row, table = dom.getParent(node, "table");
                     if (table) return table = dom.clone(table), row = dom.create("tr"), 
@@ -6809,14 +6620,17 @@
                     }), table.appendChild(row), table;
                 }
                 return !rng.collapsed && (tableCells = dom.getParents(node, null, ed.getBody()), 
-                (table = ibis.grep(tableCells, function(elm) {
-                    return 1 === elm.nodeType && !function(elm) {
+                list = function(node) {
+                    var text;
+                    return isList(node) ? node : (node = dom.getParent(node, "li", ed.getBody())) && isList(node.parentNode) && (text = Zwsp.trim(node.textContent).trim()) && Zwsp.trim(rng.toString()).trim() === text ? node.parentNode : null;
+                }(node), (table = ibis.grep(tableCells, function(elm) {
+                    return 1 === elm.nodeType && (list ? elm === list || list.contains(elm) : !function(elm) {
                         return dom.isBlock(elm) && !/H[1-6]/.test(elm.nodeName);
-                    }(elm);
-                })).length) ? (rng = document.createDocumentFragment(), wrapped = frag, 
+                    }(elm));
+                })).length) ? (node = document.createDocumentFragment(), wrapped = frag, 
                 each(table, function(elm) {
                     (elm = dom.clone(elm)).appendChild(wrapped), wrapped = elm;
-                }), rng.appendChild(wrapped), rng) : frag;
+                }), node.appendChild(wrapped), node) : frag;
             },
             getContent: function(args) {
                 var whiteSpaceAfter, rng = this.getRng(), tmpElm = this.dom.create("body"), se = this.getSel(), whiteSpaceBefore = whiteSpaceAfter = "";
@@ -6875,13 +6689,10 @@
             },
             select: function(node, content) {
                 var dom = this.dom, rng = dom.createRng();
-                if (this.lastFocusBookmark = null, node) {
-                    if (!content && this.controlSelection.controlSelect(node)) return;
-                    dom = dom.nodeIndex(node), rng.setStart(node.parentNode, dom), 
-                    rng.setEnd(node.parentNode, dom + 1), content && (this._moveEndPoint(rng, node, !0), 
-                    this._moveEndPoint(rng, node)), this.setRng(rng);
-                }
-                return node;
+                return this.lastFocusBookmark = null, node && (dom = dom.nodeIndex(node), 
+                rng.setStart(node.parentNode, dom), rng.setEnd(node.parentNode, dom + 1), 
+                content && (this._moveEndPoint(rng, node, !0), this._moveEndPoint(rng, node)), 
+                this.setRng(rng)), node;
             },
             isCollapsed: function() {
                 var rng = this.getRng(), sel = this.getSel();
@@ -7125,8 +6936,10 @@
                     oldDoc = dom.doc, dom.doc = doc), (args = args || {}).format = args.format || "html", 
                     args.selection && (args.forced_root_block = ""), args.no_events || (args.node = node, 
                     onPreProcess.dispatch(self, args)), isBr(rootNode = (rootNode = impl = htmlParser.parse(ibis.trim(args.getInner ? node.innerHTML : dom.getOuterHTML(node)), args)).lastChild) && isBr(brNode2 = rootNode.prev) && (rootNode.remove(), 
-                    brNode2.remove()), node = new ibis.html.Serializer(settings, schema), 
-                    args.content = node.serialize(impl), args.cleanup || (args.content = args.content.replace(/\uFEFF/g, "")), 
+                    brNode2.remove()), function() {
+                        for (var node = impl; node; node = node.walk()) for (var attrs = node.attributes, i = attrs ? attrs.length : 0; i--; ) /^data-mce-(object$|html$|value$|p-)/.test(attrs[i].name) && node.attr(attrs[i].name, null);
+                    }(), node = new ibis.html.Serializer(settings, schema), args.content = node.serialize(impl), 
+                    args.cleanup || (args.content = args.content.replace(/\uFEFF/g, "")), 
                     args.no_events || onPostProcess.dispatch(self, args), oldDoc && (dom.doc = oldDoc), 
                     args.node = null, args.content;
                     function isBr(node) {
@@ -7186,7 +6999,7 @@
                             }
                             id = dom.uniqueId(), (elm = document.createElement("script")).setAttribute("data-cfasync", !1), 
                             elm.id = id, elm.type = "text/javascript", elm.src = ibis._addVer(url), 
-                            ibis.isIE && !ibis.isIE11 || (elm.onload = done), elm.onerror = function() {
+                            elm.onload = done, elm.onerror = function() {
                                 "undefined" != typeof console && console.log && console.log("Failed to load: " + url);
                             }, ibis.isOpera || (elm.onreadystatechange = function() {
                                 var state = elm.readyState;
@@ -8028,13 +7841,9 @@
                 h + "</button>";
             },
             postRender: function() {
-                var imgBookmark, self = this, s = self.settings;
-                ibis.isIE && self.editor && Event.add(self.id, "mousedown", function() {
-                    var nodeName = self.editor.selection.getNode().nodeName;
-                    imgBookmark = "IMG" === nodeName ? self.editor.selection.getBookmark() : null;
-                }), Event.add(self.id, "click", function(e) {
-                    if (Event.cancel(e), !self.isDisabled()) return ibis.isIE && self.editor && null !== imgBookmark && self.editor.selection.moveToBookmark(imgBookmark), 
-                    s.onclick.call(s.scope, e);
+                var self = this, s = self.settings;
+                Event.add(self.id, "click", function(e) {
+                    if (Event.cancel(e), !self.isDisabled()) return s.onclick.call(s.scope, e);
                 }), Event.add(self.id, "keydown", function(e) {
                     if (!self.isDisabled() && e.keyCode == ibis.VK.SPACEBAR) return Event.cancel(e), 
                     s.onclick.call(s.scope, e);
@@ -8588,7 +8397,8 @@
                 }
                 self._repaint = function() {
                     updateColor(hsv = color.toHsv());
-                }, self._svDragHelper = new ibis.ui.DragHelper(id + "-sv", {
+                }, svRootElm.style.touchAction = "none", hueRootElm.style.touchAction = "none", 
+                self._svDragHelper = new ibis.ui.DragHelper(id + "-sv", {
                     start: updateSaturationAndValue,
                     drag: updateSaturationAndValue
                 }), self._hDragHelper = new ibis.ui.DragHelper(id + "-h", {
@@ -8907,9 +8717,7 @@
                     DOM.getParents(e.target, ".mcePanel").length || self.hidePanel();
                 }));
             },
-            storeSelection: function() {
-                ibis.isIE && (this.editor.focus(), this.bookmark = this.editor.selection.getBookmark(1));
-            },
+            storeSelection: function() {},
             restoreSelection: function() {
                 this.bookmark && (this.editor.selection.moveToBookmark(this.bookmark), 
                 this.editor.focus()), this.bookmark = 0;
@@ -9630,7 +9438,7 @@
             }
         };
     }(ibis), function(ibis) {
-        var DOM = ibis.DOM, Event = ibis.dom.Event, extend = ibis.extend, each = ibis.each, isGecko = ibis.isGecko, isIE = ibis.isIE, is = ibis.is, ThemeManager = ibis.ThemeManager, PluginManager = ibis.PluginManager, EditorFocus = ibis.EditorFocus, explode = ibis.explode, Zwsp = ibis.text.Zwsp, TrimBody = ibis.dom.TrimBody;
+        var DOM = ibis.DOM, Event = ibis.dom.Event, extend = ibis.extend, each = ibis.each, isGecko = ibis.isGecko, is = ibis.is, ThemeManager = ibis.ThemeManager, PluginManager = ibis.PluginManager, EditorFocus = ibis.EditorFocus, explode = ibis.explode, Zwsp = ibis.text.Zwsp, TrimBody = ibis.dom.TrimBody;
         ibis.Editor = function(id, settings) {
             this.settings = settings = extend({
                 id: id,
@@ -9760,13 +9568,8 @@
                     width: w
                 }), (h = (o.iframeHeight || h) + ("number" == typeof h ? o.deltaHeight || 0 : "")) < mh && (h = mh)) : ((o = s.theme(self, e)).editorContainer.nodeType && (o.editorContainer = o.editorContainer.id = o.editorContainer.id || self.id + "_parent"), 
                 o.iframeContainer.nodeType && (o.iframeContainer = o.iframeContainer.id = o.iframeContainer.id || self.id + "_iframecontainer"), 
-                h = o.iframeHeight || e.offsetHeight, isIE && (self.onInit.add(function(ed) {
-                    ed.dom.bind(ed.getBody(), "beforedeactivate keydown keyup", function() {
-                        ed.bookmark = ed.selection.getBookmark(1);
-                    });
-                }), self.onNodeChange.add(function(ed) {
-                    document.activeElement.id == ed.id + "_ifr" && (ed.bookmark = ed.selection.getBookmark(1));
-                }))), self.editorContainer = o.editorContainer), s.content_css && each(explode(s.content_css), function(u) {
+                h = o.iframeHeight || e.offsetHeight), self.editorContainer = o.editorContainer), 
+                s.content_css && each(explode(s.content_css), function(u) {
                     self.contentCSS.push(self.documentBaseURI.toAbsolute(u));
                 }), s.content_style && self.contentStyles.push(s.content_style), 
                 s.content_editable) return e = o = null, self.initContentBody();
@@ -9997,9 +9800,8 @@
                 DOM.show(this.getContainer()), DOM.hide(this.id), this.load(), this.onShow.dispatch(this);
             },
             hide: function() {
-                var doc = this.getDoc();
-                isIE && doc && doc.execCommand("SelectAll"), this.save(), DOM.hide(this.getContainer()), 
-                DOM.setStyle(this.id, "display", this.orgDisplay), this.onHide.dispatch(this);
+                this.save(), DOM.hide(this.getContainer()), DOM.setStyle(this.id, "display", this.orgDisplay), 
+                this.onHide.dispatch(this);
             },
             isHidden: function() {
                 return !DOM.isHidden(this.id);
@@ -10026,7 +9828,7 @@
                 var forcedRootBlockName, body = this.getBody();
                 return (args = args || {}).format = args.format || "html", args.set = !0, 
                 args.content = content, args.no_events || this.onBeforeSetContent.dispatch(this, args), 
-                0 === (content = args.content).length || /^\s+$/.test(content) ? ((forcedRootBlockName = this.settings.forced_root_block) && this.schema.isValidChild(body.nodeName.toLowerCase(), forcedRootBlockName.toLowerCase()) ? content = isIE ? "<" + forcedRootBlockName + "></" + forcedRootBlockName + ">" : "<" + forcedRootBlockName + '><br data-mce-bogus="1"></' + forcedRootBlockName + ">" : isIE || (content = '<br data-mce-bogus="1">'), 
+                0 === (content = args.content).length || /^\s+$/.test(content) ? (content = (forcedRootBlockName = this.settings.forced_root_block) && this.schema.isValidChild(body.nodeName.toLowerCase(), forcedRootBlockName.toLowerCase()) ? "<" + forcedRootBlockName + '><br data-mce-bogus="1"></' + forcedRootBlockName + ">" : '<br data-mce-bogus="1">', 
                 this.dom.setHTML(body, content), this.onSetContent.dispatch(this, args)) : ("raw" !== args.format && (content = new ibis.html.Serializer({}, this.schema).serialize(this.parser.parse(content))), 
                 args.content = ibis.trim(content), this.dom.setHTML(body, args.content), 
                 args.no_events || this.onSetContent.dispatch(this, args)), args.content;
@@ -10077,12 +9879,14 @@
             },
             convertURL: function(url, name, elm) {
                 var settings = this.settings;
-                if (settings.urlconverter_callback) return this.execCallback("urlconverter_callback", url, elm, !0, name);
-                if (settings.convert_urls && (!elm || "LINK" != elm.nodeName) && 0 !== url.indexOf("file:")) {
-                    if (settings.relative_urls) return this.documentBaseURI.toRelative(url);
-                    url = this.documentBaseURI.toAbsolute(url, settings.remove_script_host);
-                }
-                return url;
+                return settings.urlconverter_callback ? this.execCallback("urlconverter_callback", url, elm, !0, name) : !settings.convert_urls || elm && "LINK" == elm.nodeName || 0 === url.indexOf("file:") || !function(url, converted, documentBaseURI) {
+                    try {
+                        var origin, base = new URL(documentBaseURI.getURI());
+                        return "http:" !== base.protocol && "https:" !== base.protocol || (origin = new URL(url, base).origin) === base.origin && new URL(converted, base).origin === origin;
+                    } catch {
+                        return 1;
+                    }
+                }(url, name = settings.relative_urls ? this.documentBaseURI.toRelative(url) : this.documentBaseURI.toAbsolute(url, settings.remove_script_host), this.documentBaseURI) ? url : name;
             },
             addVisual: function(elm) {
                 var cls, self = this, settings = self.settings, dom = self.dom;
@@ -10102,9 +9906,8 @@
                 }), self.onVisualAid.dispatch(self, elm, self.hasVisual);
             },
             remove: function() {
-                var elm = this.getContainer(), doc = this.getDoc();
-                this.removed || (this.removed = 1, isIE && doc && doc.execCommand("SelectAll"), 
-                this.save(), DOM.setStyle(this.id, "display", this.orgDisplay), 
+                var elm = this.getContainer();
+                this.removed || (this.removed = 1, this.save(), DOM.setStyle(this.id, "display", this.orgDisplay), 
                 this.getBody().onload = null, this.settings.content_editable || (Event.unbind(this.getWin()), 
                 Event.unbind(this.getDoc())), Event.unbind(this.getBody()), Event.clear(elm), 
                 this.execCallback("remove_instance_callback", this), this.onRemove.dispatch(this), 
@@ -10403,7 +10206,8 @@
                     }());
                     var rng, root, caretElement = {
                         context: (parentNode = selection.getNode()).nodeName.toLowerCase(),
-                        data: details.data
+                        data: details.data,
+                        stored: !0
                     }, fragment = parser.parse(value, caretElement);
                     if (!0 === details.paste && InsertList.isListFragment(fragment) && InsertList.isParentBlockLi(dom, parentNode)) rng = InsertList.insertAtCaret(serializer, dom, editor.selection.getRng(!0), fragment), 
                     editor.selection.setRng(rng), editor.onSetContent.dispatch(editor, args); else {
@@ -10420,7 +10224,9 @@
                             }), parentNode = selection.getNode(), rootNode = editor.getBody(), 
                             9 == parentNode.nodeType ? parentNode = node = rootNode : node = parentNode; node !== rootNode; ) node = (parentNode = node).parentNode;
                             value = parentNode === rootNode ? rootNode.innerHTML : dom.getOuterHTML(parentNode);
-                            var body = parser.parse(value), details = function() {
+                            var body = parser.parse(value, {
+                                stored: !0
+                            }), details = function() {
                                 for (var markerNode = body; markerNode; markerNode = markerNode.walk()) if ("mce_marker" === markerNode.attr("id")) return [ markerNode ];
                                 return [];
                             }(), caretElement = (Arr.each(details, function(marker) {
@@ -10435,7 +10241,10 @@
                         } else value = serializer.serialize(fragment), function(editor, value, parentNode) {
                             var node, node2;
                             "all" === parentNode.getAttribute("data-mce-bogus") ? parentNode.parentNode.insertBefore(editor.dom.createFragment(value), parentNode) : (node = parentNode.firstChild, 
-                            node2 = parentNode.lastChild, !node || node === node2 && "BR" === node.nodeName ? editor.dom.setHTML(parentNode, value) : editor.selection.setContent(value));
+                            node2 = parentNode.lastChild, !node || node === node2 && "BR" === node.nodeName ? editor.dom.setHTML(parentNode, value) : editor.selection.setContent(value, {
+                                format: "html",
+                                stored: !0
+                            }));
                         }(editor, value, parentNode);
                         merge && (root = editor.getBody(), ibis.each(dom.select("*[data-mce-fragment]"), function(node) {
                             for (var testNode = node.parentNode; testNode && testNode != root; testNode = testNode.parentNode) textInlineElements[node.nodeName.toLowerCase()] && testNode === node && dom.remove(node, !0);
@@ -10662,7 +10471,7 @@
                     var anchor;
                     "string" == typeof value && (value = {
                         href: value
-                    }), anchor = dom.getParent(selection.getNode(), "a"), value.href = value.href.replace(" ", "%20"), 
+                    }), anchor = dom.getParent(selection.getNode(), "a"), value.href && (value.href = value.href.replace(/ /g, "%20")), 
                     anchor && value.href || formatter.remove("link"), value.href && formatter.apply("link", value, anchor);
                 },
                 selectAll: function() {
@@ -10895,7 +10704,7 @@
                 return "|" === name || "separator" === name ? self.createSeparator() : editor.buttons && (ctrl = editor.buttons[name]) ? self.createButton(name, ctrl) : self.add(ctrl);
             },
             createDropMenu: function(id, s, cc) {
-                var c, bm, ed = this.editor;
+                var c, ed = this.editor;
                 return (s = extend({
                     class: "mceDropDown",
                     constrain: ed.settings.constrain_menus
@@ -10906,11 +10715,7 @@
                     s.title && (s.title = ed.getLang(s.title, s.title)), !s.onclick && s.cmd && (s.onclick = function() {
                         ed.execCommand(s.cmd, s.ui || !1, s.value);
                     });
-                }), ibis.isIE && (c.onShowMenu.add(function() {
-                    ed.focus(), bm = ed.selection.getBookmark(1);
-                }), c.onHideMenu.add(function() {
-                    bm && (ed.selection.moveToBookmark(bm), bm = 0);
-                })), ed.onRemove.add(function() {
+                }), ed.onRemove.add(function() {
                     c.destroy();
                 }), this.add(c);
             },
@@ -11076,7 +10881,7 @@
                 var c, bm, ed = this.editor;
                 return this.get(id) ? this.get(id) : (s.title = ed.translate(s.title), 
                 s.scope = s.scope || ed, s.onclick || (s.onclick = function(v) {
-                    ibis.isIE && (bm = ed.selection.getBookmark(1)), ed.execCommand(s.cmd, s.ui || !1, v || s.value);
+                    ed.execCommand(s.cmd, s.ui || !1, v || s.value);
                 }), s.onselect || (s.onselect = function(v) {
                     ed.execCommand(s.cmd, s.ui || !1, v || s.value);
                 }), s = extend({
@@ -13200,7 +13005,7 @@
             if (13 == e.keyCode) return function(ed) {
                 parseCurrentLine(ed, -1, "");
             }(ed);
-        }), ibis.isIE || (ed.onKeyPress.add(function(ed, e) {
+        }), ed.onKeyPress.add(function(ed, e) {
             if (41 == e.which) return function(ed) {
                 parseCurrentLine(ed, -1, "(");
             }(ed);
@@ -13208,7 +13013,7 @@
             if (32 == e.keyCode) return function(ed) {
                 parseCurrentLine(ed, 0, "");
             }(ed);
-        })));
+        }));
     }), [ "a", "abbr", "acronym", "address", "applet", "area", "article", "aside", "audio", "b", "base", "basefont", "bdi", "bdo", "bgsound", "big", "blink", "blockquote", "body", "br", "button", "canvas", "caption", "center", "cite", "code", "col", "colgroup", "command", "content", "data", "datalist", "dd", "del", "details", "dfn", "dialog", "dir", "div", "dl", "dt", "element", "em", "embed", "fieldset", "figcaption", "figure", "font", "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hgroup", "hr", "html", "i", "iframe", "image", "img", "input", "ins", "isindex", "kbd", "keygen", "label", "legend", "li", "link", "listing", "main", "map", "mark", "marquee", "menu", "menuitem", "meta", "meter", "multicol", "nav", "nobr", "noembed", "noframes", "noscript", "object", "ol", "optgroup", "option", "output", "p", "param", "picture", "plaintext", "pre", "progress", "q", "rp", "rt", "rtc", "ruby", "s", "samp", "script", "section", "select", "shadow", "slot", "small", "source", "spacer", "span", "strike", "strong", "style", "sub", "summary", "sup", "table", "tbody", "td", "template", "textarea", "tfoot", "th", "thead", "time", "title", "tr", "track", "tt", "u", "ul", "var", "video", "wbr", "xmp" ]), FONT_ICON_RE = /<([a-z0-9]+)([^>]+)class="([^"]*)(glyph|uk-)?(fa|icon|bi)-([\w-]+)([^"]*)"([^>]*)><\/\1>/gi, PADDED_RX = /<(p|h1|h2|h3|h4|h5|h6|pre|div|address|caption)\b([^>]+)>(&nbsp;|\u00a0)<\/\1>/gi;
     const explode$1 = ibis.explode, each$1 = ibis.each, explode = ibis.explode;
     function processAttributes(editor, content) {
@@ -13369,26 +13174,40 @@
             cmd: "mceCleanup"
         }), this.paddEmptyTags = padding.paddEmptyTags;
     }), function() {
-        const Node$1 = ibis.html.Node;
-        var Content_createTextNode = function(value, raw) {
-            var text = new Node$1("#text", 3);
-            return text.raw = !1 !== raw, text.value = value, text;
-        }, Content_createShortcodeHtml = function(editor, data, tag) {
-            return data = (data = editor.dom.decode(data)).replace(/[\n\r]/gi, "<br />"), 
-            editor.dom.createHTML(tag || "pre", {
-                "data-mce-code": "shortcode"
-            }, editor.dom.encode(data));
-        }, Content_createHtml = function(editor, data, type, tag) {
-            return type = type || "script", tag = tag || "pre", !1 !== editor.settings.code_use_blocks ? editor.dom.createHTML(tag, {
-                "data-mce-code": type
-            }, editor.dom.encode(data)) : (data = data.replace(/<br[^>]*?>/gi, "\n"), 
-            editor.dom.createHTML("img", {
-                src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
-                "data-mce-resize": "false",
+        const Node$1 = ibis.html.Node, CODE_KEY = Array.prototype.map.call(window.crypto.getRandomValues(new Uint32Array(4)), function(n) {
+            return n.toString(36);
+        }).join("");
+        function removeCodeKey(html) {
+            return html.replace(/\sdata-mce-code-key="[^"]*"/g, "");
+        }
+        function codeAttributes(type) {
+            return {
                 "data-mce-code": type,
-                "data-mce-type": "placeholder",
-                "data-mce-value": escape(data)
-            }));
+                "data-mce-code-key": CODE_KEY
+            };
+        }
+        var Content = {
+            CODE_KEY: CODE_KEY,
+            codeAttributes: codeAttributes,
+            removeCodeKey: removeCodeKey,
+            createTextNode: function(value, raw) {
+                var text = new Node$1("#text", 3);
+                return text.raw = !1 !== raw, text.value = value, text;
+            },
+            createShortcodeHtml: function(editor, data, tag) {
+                return data = (data = removeCodeKey(editor.dom.decode(data))).replace(/[\n\r]/gi, "<br />"), 
+                editor.dom.createHTML(tag || "pre", codeAttributes("shortcode"), editor.dom.encode(data));
+            },
+            createHtml: function(editor, data, type, tag) {
+                return type = type || "script", tag = tag || "pre", data = removeCodeKey(data), 
+                !1 !== editor.settings.code_use_blocks ? editor.dom.createHTML(tag, codeAttributes(type), editor.dom.encode(data)) : (data = data.replace(/<br[^>]*?>/gi, "\n"), 
+                editor.dom.createHTML("img", ibis.extend({
+                    src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+                    "data-mce-resize": "false",
+                    "data-mce-type": "placeholder",
+                    "data-mce-value": escape(data)
+                }, codeAttributes(type))));
+            }
         };
         const each$1 = ibis.each;
         function getState(editor) {
@@ -13412,7 +13231,7 @@
         }
         var urlAttributes = [ "href", "src", "xlink:href", "action", "formaction", "poster", "data" ];
         function validateXml(editor, xml) {
-            return !(xml = new DOMParser().parseFromString(xml, "text/xml")).documentElement || xml.getElementsByTagName("parsererror").length ? null : function sanitizeNode(editor, node) {
+            return !(xml = new DOMParser().parseFromString(xml, "text/xml")).documentElement || xml.getElementsByTagName("parsererror").length ? null : function sanitizeNode(editor, node, raw) {
                 var html = [];
                 switch (node.nodeType) {
                   case 1:
@@ -13428,13 +13247,13 @@
                     }(name, value) || (!getState(editor).booleanAttributes[name] || "" !== value && "true" !== value && value !== name ? html.push(" ", name, '="', editor.dom.encode(value, !0), '"') : html.push(" ", name));
                     if (getState(editor).shortEndedElements[tagName]) "html5-strict" === editor.settings.schema ? html.push(">") : html.push(" />"); else {
                         html.push(">");
-                        for (var child of Array.from(node.childNodes)) html.push(sanitizeNode(editor, child));
+                        for (var child of Array.from(node.childNodes)) html.push(sanitizeNode(editor, child, raw));
                         html.push("</", tagName, ">");
                     }
                     break;
 
                   case 3:
-                    var text = node.nodeValue, text = editor.dom.encode(text, !0);
+                    var text = node.nodeValue, text = raw ? text : editor.dom.encode(text, !0);
                     html.push(text);
                     break;
 
@@ -13446,7 +13265,7 @@
                     html.push("\x3c!--", editor.dom.encode(node.nodeValue, !0), "--\x3e");
                 }
                 return html.join("");
-            }(editor, xml.documentElement);
+            }(editor, xml.documentElement, !1);
         }
         function processXML(editor, content) {
             return content.replace(/<([a-z0-9\-_\:\.]+)(?:[^>]*?)\/?>((?:[\s\S]*?)<\/\1>)?/gi, function(match, tag) {
@@ -13457,7 +13276,7 @@
                     if (null === (tag = validateXml(editor, match))) return match;
                     match = tag;
                 }
-                return Content_createHtml(editor, match, "xml");
+                return Content.createHtml(editor, match, "xml");
             });
         }
         function processShortcode(editor, html, tagName) {
@@ -13465,14 +13284,14 @@
             return -1 === html.indexOf("{") || "{" == html.charAt(0) && html.length < 3 || (-1 != html.indexOf("{/source}") && (html = function(editor, html) {
                 return -1 === html.indexOf("{/source}") ? html : html.replace(/(?:(<(code|pre|samp|span)[^>]*(data-mce-type="code")?>|")?)\{source(.*?)\}([\s\S]+?)\{\/source\}/g, function(match) {
                     return "<" === match.charAt(0) || '"' === match.charAt(0) ? match : (match = editor.dom.decode(match), 
-                    '<pre data-mce-code="shortcode" data-mce-label="sourcerer">' + editor.dom.encode(match) + "</pre>");
+                    '<pre data-mce-code="shortcode" data-mce-code-key="' + Content.CODE_KEY + '" data-mce-label="sourcerer">' + editor.dom.encode(match) + "</pre>");
                 });
             }(editor, html)), tagName = tagName || "span", attrPlaceholders = [], 
             token = "__shortcode_attr_" + Math.random().toString(36).slice(2) + "_", 
             html = (html = html.replace(/=("[^"]*\{[^"]*"|'[^']*\{[^']*')/g, function(match) {
                 return attrPlaceholders.push(match), '="' + token + (attrPlaceholders.length - 1) + '__"';
             })).replace(/(?:(<(code|pre|samp|span)[^>]*(data-mce-type="code")?>)?)(?:\{)([\w-]+)(.*?)(?:\/?\})(?:([\s\S]+?)\{\/\4\})?/g, function(match) {
-                return "<" === match.charAt(0) ? match : Content_createShortcodeHtml(editor, match, tagName);
+                return "<" === match.charAt(0) ? match : Content.createShortcodeHtml(editor, match, tagName);
             }), attrPlaceholders.length && (html = html.replace(new RegExp('="' + token + '(\\d+)__"', "g"), function(match, index) {
                 return (index = parseInt(index, 10)) < attrPlaceholders.length ? attrPlaceholders[index] : match;
             }))), html;
@@ -13489,7 +13308,7 @@
             }) : content).replace(/<([^>]+)<\?(php)?(.+?)\?>([^>]*?)>/gi, function(_a, b, _c, d, e) {
                 return " " !== b.charAt(b.length) && (b += " "), "<" + b + 'data-mce-php="' + d + '" ' + e + ">";
             })).replace(/<\?(php)?([\s\S]+?)\?>/gi, function(match) {
-                return match = match.replace(/\n/g, "<br />"), Content_createHtml(editor, match, "php");
+                return match = match.replace(/\n/g, "<br />"), Content.createHtml(editor, match, "php");
             })) : content.replace(/<\?(php)?([\s\S]*?)\?>/gi, "");
         }
         var Process = {
@@ -13513,9 +13332,9 @@
                 canKeepCode(editor, "custom_xml") && (value = processXML(editor, value)), 
                 /<(\?|script|style)/.test(value) && (value = value.replace(/<(script|style)([^>]*?)>([\s\S]*?)<\/\1>/gi, function(match, type) {
                     return canKeepCode(editor, type) ? (match = match.replace(/<br[^>]*?>/gi, "\n"), 
-                    Content_createHtml(editor, match, type)) : "";
+                    Content.createHtml(editor, match, type)) : "";
                 }), value = processPhp(editor, value)), /<link[^>]*?rel="stylesheet"[^>]*?>/gi.test(value) ? value.replace(/<link[^>]*?rel="stylesheet"[^>]*?>/gi, function(match) {
-                    return canKeepCode(editor, "style") ? Content_createHtml(editor, match, "link") : "";
+                    return canKeepCode(editor, "style") ? Content.createHtml(editor, match, "link") : "";
                 }) : value;
             },
             processShortcode: processShortcode,
@@ -13595,18 +13414,14 @@
                         class: "mce-code-" + key
                     }), editor.formatter.register("shortcode", {
                         block: "pre",
-                        attributes: {
-                            "data-mce-code": "shortcode"
-                        }
+                        attributes: Content.codeAttributes("shortcode")
                     }), !0;
                     "xml" === key && (editor.settings.code_allow_xml = !!editor.settings.code_allow_custom_xml), 
                     canKeepCode(key) && code_blocks && (ctrl.add(title, key, {
                         class: "mce-code-" + key
                     }), editor.formatter.register(key, {
                         block: "pre",
-                        attributes: {
-                            "data-mce-code": key
-                        },
+                        attributes: Content.codeAttributes(key),
                         onformat: function(elm) {
                             each(editor.dom.select("br", elm), function(br) {
                                 editor.dom.replace(editor.dom.doc.createTextNode("\n"), br);
@@ -13629,9 +13444,7 @@
                     remove: !1
                 })), editor.formatter.register("inline-shortcode", {
                     inline: "span",
-                    attributes: {
-                        "data-mce-code": "shortcode"
-                    }
+                    attributes: Content.codeAttributes("shortcode")
                 }), editor.selection.onBeforeSetContent.addToTop(function(sel, o) {
                     (sel = sel.getNode()) && "PRE" === sel.nodeName || (o.content = Process.processOnInsert(editor, o.content, sel));
                 }), editor.onSetContent.add(onSetContent), editor.selection.onSetContent.add(onSetContent), 
@@ -13641,19 +13454,17 @@
                         parent && "pre" === parent.name || ("link" == node.name && "stylesheet" != node.attr("rel") ? node.remove() : (node.attr("data-mce-fragment", null), 
                         node.firstChild && (node.firstChild.value = node.firstChild.value.replace(/<span([^>]+)>([\s\S]+?)<\/span>/gi, function(match, attr, content) {
                             return -1 === attr.indexOf("data-mce-code") ? match : editor.dom.decode(content);
-                        })), code_blocks ? (value = new Serializer({
+                        })), code_blocks ? (value = Content.removeCodeKey(new Serializer({
                             validate: !1
-                        }).serialize(node), value = ibis.trim(value), (parent = new Node("pre", 1)).attr({
-                            "data-mce-code": node.name
-                        }), text = Content_createTextNode(value, !1), parent.append(text), 
+                        }).serialize(node)), value = ibis.trim(value), (parent = new Node("pre", 1)).attr(Content.codeAttributes(node.name)), 
+                        text = Content.createTextNode(value, !1), parent.append(text), 
                         node.replace(parent)) : (value = "", node.firstChild && (value = ibis.trim(node.firstChild.value)), 
-                        placeholder = Node.create("img", {
+                        placeholder = Node.create("img", ibis.extend({
                             src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
-                            "data-mce-code": node.name,
                             "data-mce-type": "placeholder",
                             "data-mce-resize": "false",
                             title: editor.dom.encode(value)
-                        }), each(node.attributes, function(attr) {
+                        }, Content.codeAttributes(node.name))), each(node.attributes, function(attr) {
                             placeholder.attr("data-mce-p-" + attr.name, attr.value);
                         }), value && placeholder.attr("data-mce-value", escape(value)), 
                         node.replace(placeholder))));
@@ -13665,18 +13476,24 @@
                     }
                     for (;i--; ) {
                         var type, parent = (node = nodes[i]).parent;
-                        "placeholder" == node.attr("data-mce-type") || "shortcode" !== (type = node.attr(name)) && "php" !== type || ((type = node.firstChild ? node.firstChild.value : "") && (node.firstChild.value = type.replace(/<br[\s\/]*>/g, "\n")), 
+                        node.attr("data-mce-code-key") !== Content.CODE_KEY ? "img" === node.name ? node.remove() : node.attr({
+                            "data-mce-code": null,
+                            "data-mce-code-key": null,
+                            "data-mce-value": null,
+                            "data-mce-type": null
+                        }) : "placeholder" == node.attr("data-mce-type") || "shortcode" !== (type = node.attr(name)) && "php" !== type || ((type = node.firstChild ? node.firstChild.value : "") && (node.firstChild.value = type.replace(/<br[\s\/]*>/g, "\n")), 
                         parent && (parent.attr(name) ? node.unwrap() : ("body" !== parent.name && !isOnlyChild(node) && function(node) {
                             return "span" == node.name && (node.next && ("#text" == node.next.type || !isBlockNode(node.next)) || node.prev && ("#text" == node.prev.type || !isBlockNode(node.prev)) || node.parent && !isBlockNode(node.parent));
                         }(node) || (node.name = "pre", node.parent && function(node) {
                             return -1 != ibis.inArray(inlineElements, node.name);
                         }(node.parent) && (node.name = "span"), "pre" == node.name && parent && "p" == parent.name && isOnlyChild(node) && parent.parent && parent.replace(node)), 
-                        "span" == node.name && node === parent.lastChild && (type = Content_createTextNode("\xa0"), 
+                        "span" == node.name && node === parent.lastChild && (type = Content.createTextNode("\xa0"), 
                         parent.append(type)))));
                     }
                 }), editor.serializer.addAttributeFilter("data-mce-code", function(nodes, name) {
                     for (var i = nodes.length; i--; ) {
-                        var node, root_block = !1, type = (node = nodes[i]).attr(name);
+                        var node, root_block = !1, type = ((node = nodes[i]).attr("data-mce-code-key", null), 
+                        node.attr(name));
                         if (function(type) {
                             switch (type) {
                               case "shortcode":
@@ -13701,13 +13518,13 @@
                                 elm.attr(key, val);
                             }
                             var imgValue = node.attr("data-mce-value");
-                            imgValue && (imgValue = Content_createTextNode(unescape(imgValue)), 
+                            imgValue && (imgValue = Content.createTextNode(unescape(imgValue)), 
                             "php" == type || "shortcode" == type ? elm = imgValue : elm.append(imgValue)), 
                             node.replace(elm);
                         } else if (node.isEmpty()) node.remove(); else if ("xml" === type) {
                             if (!1 !== editor.settings.code_validate_xml) {
                                 for (var xml = "", child = node.firstChild; child; child = child.next) xml += "br" === child.name ? "\n" : child.value || "";
-                                null === (imgValue = Process.validateXml(editor, xml)) ? node.attr(name, null) : node.empty().append(Content_createTextNode(imgValue, !1));
+                                null === (imgValue = Process.validateXml(editor, xml)) ? node.attr(name, null) : node.empty().append(Content.createTextNode(imgValue, !1));
                             }
                         } else {
                             "script" !== type && "style" !== type || (root_block = type);
@@ -13724,7 +13541,7 @@
                             }), parser = parser.parse(text, {
                                 forced_root_block: root_block
                             }), newNode.append(parser)), node.replace(newNode), 
-                            "shortcode" === type && "pre" === newNode.name && (root_block = Content_createTextNode("\n"), 
+                            "shortcode" === type && "pre" === newNode.name && (root_block = Content.createTextNode("\n"), 
                             newNode.append(root_block), newNode.unwrap());
                         } else "img" === node.name || node.isEmpty() ? node.remove() : node.attr(name, null);
                     }

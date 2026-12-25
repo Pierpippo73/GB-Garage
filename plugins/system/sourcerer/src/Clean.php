@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.1.0
+ * @version         18.2.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -38,7 +38,9 @@ class Clean
             return;
         }
 
-        $regex = Params::getRegex();
+        $regex       = Params::getRegex();
+        $log_context = BlockedCodeLog::forReplacement('other', 'Final');
+        Replace::recordBlockedTags($html, $log_context, 'not_processed');
 
         $html = RL_RegEx::replace(
             $regex,
@@ -66,7 +68,9 @@ class Clean
         $tag_start = RL_RegEx::quote($tag_start);
         $tag_end   = RL_RegEx::quote($tag_end);
 
-        $regex = Params::getRegex();
+        $regex       = Params::getRegex();
+        $log_context = BlockedCodeLog::forReplacement('head', 'Final');
+        Replace::recordBlockedTags($string, $log_context, 'head_disabled');
 
         // Remove start tag to end tag
         $string = RL_RegEx::replace(

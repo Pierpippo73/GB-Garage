@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     var AutoLinkPattern = /^(https?:\/\/|ssh:\/\/|ftp:\/\/|file:\/|www\.|(?:mailto:)?[A-Z0-9._%+\-]+@)(.+)$/i;
     ibis.PluginManager.add("autolink", function(ed, url) {
@@ -48,7 +48,7 @@
             if (13 == e.keyCode) return function(ed) {
                 parseCurrentLine(ed, -1, "");
             }(ed);
-        }), ibis.isIE || (ed.onKeyPress.add(function(ed, e) {
+        }), ed.onKeyPress.add(function(ed, e) {
             if (41 == e.which) return function(ed) {
                 parseCurrentLine(ed, -1, "(");
             }(ed);
@@ -56,6 +56,6 @@
             if (32 == e.keyCode) return function(ed) {
                 parseCurrentLine(ed, 0, "");
             }(ed);
-        })));
+        }));
     });
 }();

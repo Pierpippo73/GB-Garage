@@ -1,7 +1,7 @@
 <?php
 /**
  * @package         Sourcerer
- * @version         18.1.0
+ * @version         18.2.0
  * 
  * @author          Peter van Westen <info@regularlabs.com>
  * @link            https://regularlabs.com
@@ -18,7 +18,6 @@ use RegularLabs\Library\Application as RL_Application;
 use RegularLabs\Library\ArrayHelper as RL_Array;
 use RegularLabs\Library\Document as RL_Document;
 use RegularLabs\Library\Html as RL_Html;
-use RegularLabs\Library\Input as RL_Input;
 use RegularLabs\Library\ObjectHelper as RL_Object;
 use RegularLabs\Library\Php as RL_Php;
 use RegularLabs\Library\PluginTag as RL_PluginTag;
@@ -29,6 +28,30 @@ use Throwable;
 
 class Replace
 {
+    public static function recordBlockedTags(
+        string  $string,
+        ?array  $context,
+        string  $reason,
+        ?object $security = null
+    ): void
+    {
+        if ($context === null)
+        {
+            return;
+        }
+
+        Protect::_($string);
+        $regex = Params::getRegex();
+        RL_RegEx::matchAll($regex, $string, $matches);
+
+        $count = count($matches);
+
+        for ($index = 0; $index < $count; $index++)
+        {
+            BlockedCodeLog::record($context, 'tags', $reason, $security);
+        }
+    }
+
     public static function replace(
         string      &$string,
         string      $area = 'article',
@@ -44,12 +67,16 @@ class Replace
             return;
         }
 
-        $security = Security::resolve($area, $security);
+        $security       = Security::resolve($area, $security);
+        $resolve_source = $output_stage === 'Content' ? ($security->resolve_source ?? null) : null;
 
-        if ( ! $remove
-            && ! Params::get()->remove_unprocessed_tags
-            && ! is_null(self::getGeneralRestrictionMessage($security)))
+        $keep_unprocessed = ! $remove && ! Params::get()->remove_unprocessed_tags;
+        $restriction      = $keep_unprocessed ? self::getGeneralRestrictionReason($security) : null;
+
+        if ($restriction !== null && $resolve_source === null)
         {
+            $log_context = BlockedCodeLog::forReplacement($area, $output_stage, $article, $diagnostics);
+            self::recordBlockedTags($string, $log_context, $restriction, $security);
             Protect::protectTags($string);
 
             return;
@@ -67,13 +94,14 @@ class Replace
             return;
         }
 
-        $security = self::addRestrictionDiagnostics(
+        $diagnostic_details = Diagnostics::forReplacement(
             $security,
             $area,
             $article,
             $output_stage,
             $diagnostics
         );
+        $log_context        = BlockedCodeLog::forReplacement($area, $output_stage, $article, $diagnostics);
 
         for ($i = 1; $i < $array_count - 1; $i++)
         {
@@ -82,12 +110,26 @@ class Replace
                 continue;
             }
 
+            $source_security = $resolve_source === null
+                ? null
+                : $resolve_source($match['content'], $match['data'], $article, $security);
+
+            if ($restriction !== null && ($source_security === null || self::getGeneralRestrictionReason($source_security) !== null))
+            {
+                BlockedCodeLog::record($log_context, 'tags', $restriction, $security);
+                Protect::protectTags($array[$i]);
+
+                continue;
+            }
+
             $content = self::handleMatch(
                 $match,
                 $article,
                 $remove,
-                $security,
-                $output_stage
+                $source_security ?? $security,
+                $output_stage,
+                $diagnostic_details,
+                $log_context
             );
 
             $array[$i] = $match['start_pre'] . $match['start_post'] . $content . $match['end_pre'] . $match['end_post'];
@@ -156,83 +198,6 @@ class Replace
 
     private static function addInlineVariables(object $data, string &$content): void
     {
-    }
-
-    private static function addRestrictionDiagnostics(
-        object      $security,
-        string      $area,
-        object|null $article,
-        string      $output_stage,
-        object|null $render_diagnostics
-    ): object
-    {
-        if ( ! RL_Input::getBool('sourcerer_diagnostics'))
-        {
-            return $security;
-        }
-
-        $policy            = clone $security;
-        $area_params       = $policy->area_params;
-        $content_object    = is_null($article) ? 'none' : get_debug_type($article);
-        $component_buffer  = $render_diagnostics->component_buffer ?? 'unknown';
-        $context           = RL_RegEx::replace(
-            '[^a-zA-Z0-9_.:-]',
-            '',
-            (string) ($render_diagnostics->context ?? 'none')
-        );
-        $component_matches = (int) ($render_diagnostics->component_exact_matches ?? 0);
-        $component_starts  = (int) ($render_diagnostics->component_start_markers ?? 0);
-        $component_ends    = (int) ($render_diagnostics->component_end_markers ?? 0);
-
-        if ( ! in_array($component_buffer, ['missing', 'empty', 'present'], true))
-        {
-            $component_buffer = 'unknown';
-        }
-
-        if ($context === '')
-        {
-            $context = 'none';
-        }
-
-        $policy->diagnostic = [
-            'area'                    => Params::getAreaType($area),
-            'stage'                   => $output_stage,
-            'route'                   => RL_Input::getCmd('option', 'none'),
-            'context'                 => $context,
-            'component_dispatched'    => isset($render_diagnostics->component_dispatch_complete)
-                ? ($render_diagnostics->component_dispatch_complete ? 'yes' : 'no')
-                : 'unknown',
-            'content_object'          => $content_object,
-            'created_by'              => isset($article->created_by) ? 'present' : 'missing',
-            'modified_by'             => isset($article->modified_by) ? 'present' : 'missing',
-            'area_enabled'            => (bool) ($area_params->enable ?? true) ? 'yes' : 'no',
-            'untrusted_enabled'       => (bool) ($area_params->enable_untrusted ?? false) ? 'yes' : 'no',
-            'request_source_tag'      => (bool) ($security->request_source_tag ?? false) ? 'present' : 'absent',
-            'request_user_trusted'    => (bool) ($security->request_user_trusted ?? false) ? 'yes' : 'no',
-            'component_buffer'        => $component_buffer,
-            'component_exact_matches' => $component_matches,
-            'component_start_markers' => $component_starts,
-            'component_end_markers'   => $component_ends,
-        ];
-
-        return $policy;
-    }
-
-    private static function appendRestrictionDiagnostics(string $message, object $security): string
-    {
-        if (empty($security->diagnostic) || ! is_array($security->diagnostic))
-        {
-            return $message;
-        }
-
-        $details = [];
-
-        foreach ($security->diagnostic as $name => $value)
-        {
-            $details[] = $name . '=' . $value;
-        }
-
-        return $message . ' Sourcerer diagnostic: ' . implode('; ', $details) . '.';
     }
 
     private static function containsCss(string $string): bool
@@ -322,7 +287,12 @@ class Replace
         }
     }
 
-    private static function filterUntrustedCode(string $content, object $data, object $security): string
+    private static function filterUntrustedCode(
+        string $content,
+        object $data,
+        object $security,
+        ?array $log_context
+    ): string
     {
         if ( ! ($security->untrusted ?? false))
         {
@@ -334,31 +304,60 @@ class Replace
         if ( ! (bool) ($area_params->enable_php ?? true)
             || ! (bool) ($security->pass_php ?? false))
         {
+            $php_pattern    = '<\?php\b.*?\?>';
+            $php_attributes = ['file', 'php', 'include', 'include_once', 'require', 'require_once'];
+
+            if ($log_context !== null && (RL_RegEx::match($php_pattern, $content) || ! empty(RL_Object::getValue($data, $php_attributes))))
+            {
+                $reason = ($area_params->enable_php ?? true) ? 'source_not_trusted' : 'code_disabled';
+                BlockedCodeLog::record($log_context, 'php', $reason, $security);
+            }
+
             $message = Protect::getMessageCommentTag(
                 JText::sprintf('SRC_CODE_REMOVED_NOT_ALLOWED', JText::_('RL_PHP_CODE'))
             );
-            $content = RL_RegEx::replace('<\?php\b.*?\?>', $message, $content);
-            self::removeAttributes($data, ['file', 'php', 'include', 'include_once', 'require', 'require_once']);
+            $content = RL_RegEx::replace($php_pattern, $message, $content);
+            self::removeAttributes($data, $php_attributes);
         }
 
         if ( ! (bool) ($area_params->enable_js ?? true)
             || ! (bool) ($security->pass_js ?? false))
         {
+            $attributes = ['js', 'javascript', 'script'];
+
+            if ($log_context !== null && (self::containsJavascript($content) || ! empty(RL_Object::getValue($data, $attributes))))
+            {
+                $reason = ($area_params->enable_js ?? true) ? 'source_not_trusted' : 'code_disabled';
+                BlockedCodeLog::record($log_context, 'js', $reason, $security);
+            }
+
             $content = self::removeJavascript($content);
-            self::removeAttributes($data, ['js', 'javascript', 'script', 'defer', 'async']);
+            self::removeAttributes($data, [...$attributes, 'defer', 'async']);
         }
 
         if ( ! (bool) ($area_params->enable_css ?? true)
             || ! (bool) ($security->pass_css ?? false))
         {
+            $attributes = ['css', 'style', 'stylesheet'];
+
+            if ($log_context !== null && (self::containsCss($content) || ! empty(RL_Object::getValue($data, $attributes))))
+            {
+                $reason = ($area_params->enable_css ?? true) ? 'source_not_trusted' : 'code_disabled';
+                BlockedCodeLog::record($log_context, 'css', $reason, $security);
+            }
+
             $content = self::removeCss($content);
-            self::removeAttributes($data, ['css', 'style', 'stylesheet']);
+            self::removeAttributes($data, $attributes);
         }
 
         return $content;
     }
 
-    private static function getCodeRestrictionMessage(object $code_usage, object $security): ?string
+    private static function getCodeRestrictionMessage(
+        object $code_usage,
+        object $security,
+        ?array $log_context
+    ): ?string
     {
         $area_params = $security->area_params;
 
@@ -376,11 +375,15 @@ class Replace
 
             if ( ! (bool) ($area_params->{'enable_' . $code_type} ?? true))
             {
+                BlockedCodeLog::record($log_context, $code_type, 'code_disabled');
+
                 return JText::sprintf('SRC_CODE_REMOVED_NOT_ALLOWED', $label);
             }
 
             if ( ! (bool) ($security->{'pass_' . $code_type} ?? false))
             {
+                BlockedCodeLog::record($log_context, $code_type, 'source_not_trusted', $security);
+
                 return JText::sprintf('SRC_CODE_REMOVED_SECURITY', $label);
             }
         }
@@ -403,27 +406,26 @@ class Replace
         ];
     }
 
-    private static function getGeneralRestrictionMessage(object $security): ?string
+    private static function getGeneralRestrictionReason(object $security): ?string
     {
         $area_params = $security->area_params;
 
         if ( ! (bool) ($area_params->enable ?? true))
         {
-            return JText::_('SRC_CODE_REMOVED_NOT_ENABLED');
+            return 'tags_disabled';
         }
 
         if (($security->untrusted ?? false)
             && ! (bool) ($area_params->enable_untrusted ?? false))
         {
-            return self::appendRestrictionDiagnostics(
-                JText::_('SRC_CODE_REMOVED_UNTRUSTED'),
-                $security
-            );
+            return ($security->request_source_tag ?? false) && ! ($security->request_user_trusted ?? false)
+                ? 'request_user_not_trusted'
+                : 'source_unverified';
         }
 
         if ( ! (bool) ($security->pass ?? false))
         {
-            return JText::sprintf('SRC_CODE_REMOVED_SECURITY', '');
+            return 'source_not_trusted';
         }
 
         return null;
@@ -566,19 +568,35 @@ class Replace
         object|null $article,
         bool        $remove,
         object      $security,
-        string      $output_stage
+        string      $output_stage,
+        ?array      $diagnostic_details,
+        ?array      $log_context
     ): string
     {
         if ($remove)
         {
+            BlockedCodeLog::record($log_context, 'tags', 'removed_from_search');
+
             return '';
         }
 
-        $restriction_message = self::getGeneralRestrictionMessage($security);
+        $restriction = self::getGeneralRestrictionReason($security);
 
-        if ( ! is_null($restriction_message))
+        if ($restriction !== null)
         {
-            return Protect::getMessageCommentTag($restriction_message);
+            BlockedCodeLog::record($log_context, 'tags', $restriction, $security);
+
+            $message = match ($restriction)
+            {
+                'tags_disabled'      => JText::_('SRC_CODE_REMOVED_NOT_ENABLED'),
+                'source_not_trusted' => JText::sprintf('SRC_CODE_REMOVED_SECURITY', ''),
+                default              => Diagnostics::appendToRestriction(
+                    JText::_('SRC_CODE_REMOVED_UNTRUSTED'),
+                    $diagnostic_details
+                ),
+            };
+
+            return Protect::getMessageCommentTag($message);
         }
 
         $params = Params::get();
@@ -587,14 +605,15 @@ class Replace
 
         $content               = $match['content'];
         $verify_article_source = $article !== null && ($security->verify_article_source ?? false);
-        $authored              = ArticleSource::consumeUserData($content, $match['data'])
-            ?? ( ! $verify_article_source || ArticleSource::consume($content, $match['data'], $article));
-
-        if (($security->allow_saved_yootheme_template_php ?? false)
-            && ArticleSource::consumeYoothemeTemplate($content, $match['data']))
+        $verification_failure  = null;
+        $denied_owner          = null;
+        $authored              = ArticleSource::consumeUserData($content, $match['data'], $verification_failure, $denied_owner);
+        if ($authored === null)
         {
-            $security = clone $security;
-            $security->pass_php = true;
+            $authored = ($security->source_verified ?? false)
+                || ($verify_article_source
+                    ? ArticleSource::consume($content, $match['data'], $article, $verification_failure)
+                    : ! ($security->require_exact_source ?? false));
         }
 
         $content = trim($content);
@@ -614,10 +633,10 @@ class Replace
 
         self::replacePhpShortCodes($content);
 
-        $content = self::filterUntrustedCode($content, $data, $security);
+        $content = self::filterUntrustedCode($content, $data, $security, $log_context);
 
         $code_usage          = self::getCodeUsage($content, $data);
-        $restriction_message = self::getCodeRestrictionMessage($code_usage, $security);
+        $restriction_message = self::getCodeRestrictionMessage($code_usage, $security, $log_context);
 
         if ( ! is_null($restriction_message))
         {
@@ -626,11 +645,20 @@ class Replace
 
         if ($code_usage->php && ! $authored)
         {
-            return Protect::getMessageCommentTag(JText::_('SRC_CODE_REMOVED_UNTRUSTED'));
+            $reason = $denied_owner === null ? 'source_unverified' : 'user_data_owner_not_trusted';
+            BlockedCodeLog::record($log_context, 'php', $reason, denied_owner: $denied_owner);
+
+            $message = Diagnostics::appendToRestriction(
+                JText::_('SRC_CODE_REMOVED_UNTRUSTED'),
+                $diagnostic_details,
+                $verification_failure
+            );
+
+            return Protect::getMessageCommentTag($message);
         }
 
 
-        self::replaceTags($content, $security, $article);
+        self::replaceTags($content, $security, $article, $log_context);
 
         if (method_exists(RL_Protect::class, 'reprotectSourcererTags'))
         {
@@ -836,7 +864,8 @@ class Replace
     private static function replaceTags(
         string      &$string,
         object      $security,
-        object|null $article
+        object|null $article,
+        ?array      $log_context = null
     ): void
     {
         if (empty($string))
@@ -844,17 +873,18 @@ class Replace
             return;
         }
 
-        self::replaceTagsByType($string, 'php', $security, $article);
-        self::replaceTagsByType($string, 'all', $security, $article);
-        self::replaceTagsByType($string, 'js', $security, $article);
-        self::replaceTagsByType($string, 'css', $security, $article);
+        self::replaceTagsByType($string, 'php', $security, $article, $log_context);
+        self::replaceTagsByType($string, 'all', $security, $article, $log_context);
+        self::replaceTagsByType($string, 'js', $security, $article, $log_context);
+        self::replaceTagsByType($string, 'css', $security, $article, $log_context);
     }
 
     private static function replaceTagsAll(
         string &$string,
         bool   $enabled,
         bool   $security_pass,
-        object $area_params
+        object $area_params,
+        ?array $log_context = null
     ): void
     {
         if (empty($string))
@@ -917,6 +947,7 @@ class Replace
                     continue;
                 }
 
+                BlockedCodeLog::record($log_context, 'html', 'forbidden_html_tag');
                 $tag    = Protect::getMessageCommentTag(JText::sprintf('SRC_TAG_REMOVED_FORBIDDEN', $tag_name));
                 $string = str_replace($match[0], $tag, $string);
             }
@@ -937,6 +968,7 @@ class Replace
                     continue;
                 }
 
+                BlockedCodeLog::record($log_context, 'html', 'forbidden_html_tag');
                 $tag    = Protect::getMessageCommentTag(JText::sprintf('SRC_TAG_REMOVED_FORBIDDEN', $tag_name));
                 $string = str_replace($match[0], $tag, $string);
             }
@@ -947,7 +979,8 @@ class Replace
         ?string     &$string,
         string      $type,
         object      $security,
-        object|null $article
+        object|null $article,
+        ?array      $log_context = null
     ): void
     {
         if (empty($string))
@@ -963,24 +996,26 @@ class Replace
         switch ($type)
         {
             case 'php':
-                self::replaceTagsPHP($string, $enable, $security_pass, $area_params, $article);
+                self::replaceTagsPHP($string, $enable, $security_pass, $area_params, $article, $log_context);
                 break;
             case 'js':
-                self::replaceTagsJS($string, $enable, $security_pass);
+                self::replaceTagsJS($string, $enable, $security_pass, $log_context, $security);
                 break;
             case 'css':
-                self::replaceTagsCSS($string, $enable, $security_pass);
+                self::replaceTagsCSS($string, $enable, $security_pass, $log_context, $security);
                 break;
             default:
-                self::replaceTagsAll($string, $enable, $security_pass, $area_params);
+                self::replaceTagsAll($string, $enable, $security_pass, $area_params, $log_context);
                 break;
         }
     }
 
     private static function replaceTagsCSS(
-        string &$string,
-        bool   $enabled = true,
-        bool   $security_pass = true
+        string  &$string,
+        bool    $enabled = true,
+        bool    $security_pass = true,
+        ?array  $log_context = null,
+        ?object $security = null
     ): void
     {
         if (empty($string))
@@ -995,6 +1030,7 @@ class Replace
 
         if ( ! $enabled)
         {
+            BlockedCodeLog::record($log_context, 'css', 'code_disabled');
             // replace source block content with HTML comment
             $string = Protect::getMessageCommentTag(
                 JText::sprintf('SRC_CODE_REMOVED_NOT_ALLOWED', JText::_('RL_CSS'))
@@ -1005,6 +1041,7 @@ class Replace
 
         if ( ! $security_pass)
         {
+            BlockedCodeLog::record($log_context, 'css', 'source_not_trusted', $security);
             // replace source block content with HTML comment
             $string = Protect::getMessageCommentTag(JText::sprintf('SRC_CODE_REMOVED_SECURITY', JText::_('RL_CSS')));
 
@@ -1013,9 +1050,11 @@ class Replace
     }
 
     private static function replaceTagsJS(
-        string &$string,
-        bool   $enabled = true,
-        bool   $security_pass = true
+        string  &$string,
+        bool    $enabled = true,
+        bool    $security_pass = true,
+        ?array  $log_context = null,
+        ?object $security = null
     ): void
     {
         if (empty($string))
@@ -1030,6 +1069,7 @@ class Replace
 
         if ( ! $enabled)
         {
+            BlockedCodeLog::record($log_context, 'js', 'code_disabled');
             // replace source block content with HTML comment
             $string = Protect::getMessageCommentTag(
                 JText::sprintf('SRC_CODE_REMOVED_NOT_ALLOWED', JText::_('RL_JAVASCRIPT'))
@@ -1040,6 +1080,7 @@ class Replace
 
         if ( ! $security_pass)
         {
+            BlockedCodeLog::record($log_context, 'js', 'source_not_trusted', $security);
             // replace source block content with HTML comment
             $string = Protect::getMessageCommentTag(
                 JText::sprintf('SRC_CODE_REMOVED_SECURITY', JText::_('RL_JAVASCRIPT'))
@@ -1054,7 +1095,8 @@ class Replace
         bool        $enabled,
         bool        $security_pass,
         object      $area_params,
-        object|null $article
+        object|null $article,
+        ?array      $log_context = null
     ): void
     {
         if (empty($string))
@@ -1153,6 +1195,8 @@ class Replace
 
         if ( ! empty($functions))
         {
+            BlockedCodeLog::record($log_context, 'php', 'forbidden_php_function');
+
             $functions_array = [];
 
             foreach ($functions as $function)

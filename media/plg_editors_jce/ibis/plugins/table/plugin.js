@@ -1,7 +1,7 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     "use strict";
-    var each$4 = ibis.each, extend$1 = ibis.extend;
+    var each$5 = ibis.each, extend$1 = ibis.extend;
     function getSpanVal(td, name) {
         return parseInt(td.getAttribute(name) || 1, 10);
     }
@@ -12,10 +12,10 @@
         }
         function buildGrid() {
             var startY = 0;
-            grid = [], gridWidth = 0, each$4([ "thead", "tbody", "tfoot" ], function(part) {
+            grid = [], gridWidth = 0, each$5([ "thead", "tbody", "tfoot" ], function(part) {
                 var rows = dom.select("> " + part + " tr", table);
-                each$4(rows, function(tr, y) {
-                    y += startY, each$4(Array.from(tr.cells), function(td, x) {
+                each$5(rows, function(tr, y) {
+                    y += startY, each$5(Array.from(tr.cells), function(td, x) {
                         var x2, y2, rowspan, colspan;
                         if (grid[y]) for (;grid[y][x]; ) x++;
                         for (rowspan = getSpanVal(td, "rowspan"), colspan = getSpanVal(td, "colspan"), 
@@ -44,8 +44,8 @@
         }
         function getSelectedRows() {
             var rows = [];
-            return each$4(table.rows, function(row) {
-                each$4(row.cells, function(cell) {
+            return each$5(table.rows, function(row) {
+                each$5(row.cells, function(cell) {
                     if (dom.hasClass(cell, "mceSelected") || cell == selectedCell.elm) return rows.push(row), 
                     !1;
                 });
@@ -56,25 +56,25 @@
             return settings.table_clone_elements && (cloneFormats = ibis.makeMap((settings.table_clone_elements || "strong em b i span font h1 h2 h3 h4 h5 h6 p div").toUpperCase(), /[ ,]/)), 
             ibis.walk(cell, function(node) {
                 var curNode;
-                if (3 == node.nodeType) return each$4(dom.getParents(node.parentNode, null, cell).reverse(), function(node) {
+                if (3 == node.nodeType) return each$5(dom.getParents(node.parentNode, null, cell).reverse(), function(node) {
                     cloneFormats[node.nodeName] && (node = cloneNode(node, !1), 
                     formatNode ? curNode && curNode.appendChild(node) : formatNode = curNode = node, 
                     curNode = node);
                 }), curNode && (curNode.innerHTML = '<br data-mce-bogus="1" />'), 
                 !1;
             }, "childNodes"), setSpanVal(cell = cloneNode(cell, !1), "rowSpan", 1), 
-            setSpanVal(cell, "colSpan", 1), formatNode ? cell.appendChild(formatNode) : ibis.isIE && !ibis.isIE11 || (cell.innerHTML = '<br data-mce-bogus="1" />'), 
+            setSpanVal(cell, "colSpan", 1), formatNode ? cell.appendChild(formatNode) : cell.innerHTML = '<br data-mce-bogus="1" />', 
             cell;
         }
         function cleanup() {
             var rng = dom.createRng();
-            buildGrid(), each$4(dom.select("tr", table), function(tr, y) {
+            buildGrid(), each$5(dom.select("tr", table), function(tr, y) {
                 var isSpanned;
-                0 == tr.cells.length && (isSpanned = !1, grid[y] && each$4(grid[y], function(cell) {
+                0 == tr.cells.length && (isSpanned = !1, grid[y] && each$5(grid[y], function(cell) {
                     if (cell && !cell.real) return !(isSpanned = !0);
                 }), isSpanned || dom.remove(tr));
             }), 0 == dom.select("tr", table).length ? (rng.setStartAfter(table), 
-            rng.setEndAfter(table), selection.setRng(rng), dom.remove(table)) : (each$4(dom.select("thead,tbody,tfoot", table), function(part) {
+            rng.setEndAfter(table), selection.setRng(rng), dom.remove(table)) : (each$5(dom.select("thead,tbody,tfoot", table), function(part) {
                 0 == part.rows.length && dom.remove(part);
             }), buildGrid(), startPos && (rng = grid[Math.min(grid.length - 1, startPos.y)]) && (selection.select(rng[Math.min(rng.length - 1, startPos.x)].elm, !0), 
             selection.collapse(!0)));
@@ -89,8 +89,8 @@
             }
         }
         function split() {
-            each$4(grid, function(row, y) {
-                each$4(row, function(cell, x) {
+            each$5(grid, function(row, y) {
+                each$5(row, function(cell, x) {
                     var colSpan, rowSpan, i;
                     if (isCellSelected(cell) && (colSpan = getSpanVal(cell = cell.elm, "colspan"), 
                     rowSpan = getSpanVal(cell, "rowspan"), 1 < colSpan || 1 < rowSpan)) {
@@ -103,8 +103,8 @@
         }
         function getPos(target) {
             var pos;
-            return each$4(grid, function(row, y) {
-                return each$4(row, function(cell, x) {
+            return each$5(grid, function(row, y) {
+                return each$5(row, function(cell, x) {
                     if (cell.elm == target) return !(pos = {
                         x: x,
                         y: y
@@ -113,8 +113,8 @@
             }), pos;
         }
         buildGrid(), (selectedCell = dom.getParent(selection.getStart(), "th,td")) && (startPos = getPos(selectedCell), 
-        selectedCell = startPos ? (maxX = maxY = 0, each$4(grid, function(row, y) {
-            each$4(row, function(cell, x) {
+        selectedCell = startPos ? (maxX = maxY = 0, each$5(grid, function(row, y) {
+            each$5(row, function(cell, x) {
                 var colSpan;
                 isCellSelected(cell) && (cell = grid[y][x], maxX < x && (maxX = x), 
                 maxY < y && (maxY = y), cell.real) && (colSpan = cell.colspan - 1, 
@@ -137,8 +137,8 @@
                     if (!(pos = getPos(cell))) return;
                     endX = (startX = pos.x) + (cols - 1), endY = (pos = pos.y) + (rows - 1);
                 } else {
-                    if (startPos = endPos = null, each$4(grid, function(row, y) {
-                        each$4(row, function(cell, x) {
+                    if (startPos = endPos = null, each$5(grid, function(row, y) {
+                        each$5(row, function(cell, x) {
                             isCellSelected(cell) && (startPos = startPos || {
                                 x: x,
                                 y: y
@@ -154,10 +154,10 @@
                 startCell && cols && startCell.part == cols.part) {
                     for (split(), buildGrid(), setSpanVal(startCell = getCell(startX, pos).elm, "colSpan", endX - startX + 1), 
                     setSpanVal(startCell, "rowSpan", endY - pos + 1), y = pos; y <= endY; y++) for (x = startX; x <= endX; x++) grid[y] && grid[y][x] && (cell = grid[y][x].elm) != startCell && (children = ibis.grep(cell.childNodes), 
-                    each$4(children, function(node) {
+                    each$5(children, function(node) {
                         startCell.appendChild(node);
                     }), children.length && (children = ibis.grep(startCell.childNodes), 
-                    count = 0, each$4(children, function(node) {
+                    count = 0, each$5(children, function(node) {
                         "BR" == node.nodeName && dom.getAttrib(node, "data-mce-bogus") && count++ < children.length - 1 && startCell.removeChild(node);
                     })), dom.remove(cell));
                     cleanup();
@@ -165,8 +165,8 @@
             },
             insertRow: function(before) {
                 var posY, cell, lastCell, lastExpandedCell, x, rowElm, newRow, otherCell, rowSpan;
-                if (each$4(grid, function(row, y) {
-                    if (each$4(row, function(cell, x) {
+                if (each$5(grid, function(row, y) {
+                    if (each$5(row, function(cell, x) {
                         if (isCellSelected(cell) && (cell = cell.elm, rowElm = cell.parentNode, 
                         newRow = cloneNode(rowElm, !1), posY = y, before)) return !1;
                     }), before) return !posY;
@@ -190,11 +190,11 @@
             },
             insertCol: function(before) {
                 var posX, lastCell;
-                each$4(grid, function(row, y) {
-                    if (each$4(row, function(cell, x) {
+                each$5(grid, function(row, y) {
+                    if (each$5(row, function(cell, x) {
                         if (isCellSelected(cell) && (posX = x, before)) return !1;
                     }), before) return !posX;
-                }), each$4(grid, function(row, y) {
+                }), each$5(grid, function(row, y) {
                     var rowSpan, colSpan;
                     row[posX] && (row = row[posX].elm) != lastCell && (colSpan = getSpanVal(row, "colspan"), 
                     rowSpan = getSpanVal(row, "rowspan"), 1 == colSpan ? (before ? row.parentNode.insertBefore(cloneCell(row), row) : dom.insertAfter(cloneCell(row), row), 
@@ -204,9 +204,9 @@
             },
             deleteCols: function() {
                 var cols = [];
-                each$4(grid, function(row, y) {
-                    each$4(row, function(cell, x) {
-                        isCellSelected(cell) && -1 === ibis.inArray(cols, x) && (each$4(grid, function(row) {
+                each$5(grid, function(row, y) {
+                    each$5(row, function(cell, x) {
+                        isCellSelected(cell) && -1 === ibis.inArray(cols, x) && (each$5(grid, function(row) {
                             var colSpan;
                             row[x] && (1 < (colSpan = getSpanVal(row = row[x].elm, "colSpan")) ? setSpanVal(row, "colSpan", colSpan - 1) : dom.remove(row));
                         }), cols.push(x));
@@ -215,14 +215,14 @@
             },
             deleteRows: function() {
                 var rows;
-                rows = getSelectedRows(), each$4(rows.reverse(), function(tr) {
+                rows = getSelectedRows(), each$5(rows.reverse(), function(tr) {
                     !function(tr) {
                         var pos, lastCell;
-                        each$4(tr.cells, function(cell) {
+                        each$5(tr.cells, function(cell) {
                             var rowSpan = getSpanVal(cell, "rowSpan");
                             1 < rowSpan && (setSpanVal(cell, "rowSpan", rowSpan - 1), 
                             fillLeftDown((pos = getPos(cell)).x, pos.y, 1, 1));
-                        }), pos = getPos(tr.cells[0]), each$4(grid[pos.y], function(cell) {
+                        }), pos = getPos(tr.cells[0]), each$5(grid[pos.y], function(cell) {
                             var rowSpan;
                             (cell = cell.elm) != lastCell && ((rowSpan = getSpanVal(cell, "rowSpan")) <= 1 ? dom.remove(cell) : setSpanVal(cell, "rowSpan", rowSpan - 1), 
                             lastCell = cell);
@@ -236,19 +236,19 @@
             },
             copyRows: function() {
                 var rows = getSelectedRows();
-                return each$4(rows, function(row, i) {
+                return each$5(rows, function(row, i) {
                     rows[i] = cloneNode(row, !0);
                 }), rows;
             },
             pasteRows: function(rows, before) {
                 var selectedRows, targetRow, targetCellCount;
                 rows && (selectedRows = getSelectedRows(), targetRow = selectedRows[before ? 0 : selectedRows.length - 1], 
-                targetCellCount = targetRow.cells.length, each$4(grid, function(row) {
+                targetCellCount = targetRow.cells.length, each$5(grid, function(row) {
                     var match;
-                    if (targetCellCount = 0, each$4(row, function(cell, x) {
+                    if (targetCellCount = 0, each$5(row, function(cell, x) {
                         cell.real && (targetCellCount += cell.colspan), cell.elm.parentNode == targetRow && (match = 1);
                     }), match) return !1;
-                }), before || rows.reverse(), each$4(rows, function(row) {
+                }), before || rows.reverse(), each$5(rows, function(row) {
                     for (var cell, cellCount = row.cells.length, i = 0; i < cellCount; i++) setSpanVal(cell = row.cells[i], "colSpan", 1), 
                     setSpanVal(cell, "rowSpan", 1);
                     for (i = cellCount; i < targetCellCount; i++) row.appendChild(cloneCell(row.cells[cellCount - 1]));
@@ -283,12 +283,12 @@
             refresh: buildGrid
         });
     }
-    var each$3 = ibis.each;
+    var each$4 = ibis.each;
     function updateCells(ed, data) {
         var elm = ed.selection.getStart(), tdElm = ed.dom.getParent(elm, "td,th"), elm = ed.dom.getParent(elm, "table"), cells = ed.dom.select("td.mceSelected,th.mceSelected", elm);
-        cells.length || ("row" === data.action ? cells = Array.prototype.slice.call(tdElm.parentNode.cells) : "table" === data.action ? each$3(elm.rows, function(tr) {
+        cells.length || ("row" === data.action ? cells = Array.prototype.slice.call(tdElm.parentNode.cells) : "table" === data.action ? each$4(elm.rows, function(tr) {
             cells = cells.concat(Array.prototype.slice.call(tr.cells));
-        }) : cells.push(tdElm)), each$3(cells, function(td) {
+        }) : cells.push(tdElm)), each$4(cells, function(td) {
             var existingStyle, cellData = data;
             1 < cells.length && data.style && (existingStyle = ed.dom.parseStyle(ed.dom.getAttrib(td, "style")), 
             cellData = Object.assign({}, data, {
@@ -306,12 +306,12 @@
     }
     function updateRows(ed, data) {
         var dom = ed.dom, trElm = dom.getParent(ed.selection.getStart(), "tr"), tableElm = dom.getParent(ed.selection.getStart(), "table"), rows = [], selectedCells = dom.select("td.mceSelected,th.mceSelected", trElm), action = data.action || "current";
-        selectedCells.length ? (data.skip_parent = !0, each$3(tableElm.rows, function(tr) {
+        selectedCells.length ? (data.skip_parent = !0, each$4(tableElm.rows, function(tr) {
             for (var i = 0; i < tr.cells.length; i++) if (dom.hasClass(tr.cells[i], "mceSelected")) return void rows.push(tr);
         })) : "current" === action ? rows.push(trElm) : ("all" !== action && (data.skip_parent = !0), 
-        each$3(Array.prototype.slice.call(tableElm.rows), function(tr, i) {
+        each$4(Array.prototype.slice.call(tableElm.rows), function(tr, i) {
             ("all" === action || "odd" === action && i % 2 == 0 || "even" === action && i % 2 != 0) && rows.push(tr);
-        })), each$3(rows, function(tr) {
+        })), each$4(rows, function(tr) {
             var existingStyle, rowData = data;
             1 < rows.length && data.style && (existingStyle = dom.parseStyle(dom.getAttrib(tr, "style")), 
             rowData = Object.assign({}, data, {
@@ -325,7 +325,7 @@
                     null == newParent && (newParent = doc.createElement(dest), "thead" == dest ? "CAPTION" == theTable.firstChild.nodeName ? ed.dom.insertAfter(newParent, theTable.firstChild) : theTable.insertBefore(newParent, theTable.firstChild) : theTable.appendChild(newParent)), 
                     newParent.appendChild(rows), tr.parentNode.removeChild(tr);
                     curRowType = ed.dom.select("td", tr = rows);
-                    each$3(curRowType, function(cell) {
+                    each$4(curRowType, function(cell) {
                         ed.dom.rename(cell, "th");
                     });
                 }
@@ -337,7 +337,7 @@
         ed.settings.fix_table_elements ? (patt = "", ed.focus(), ed.selection.setContent('<br class="_mce_marker" />'), 
         ibis.each("h1,h2,h3,h4,h5,h6,p".split(","), function(n) {
             patt && (patt += ","), patt += n + " ._mce_marker";
-        }), each$3(ed.dom.select(patt), function(n) {
+        }), each$4(ed.dom.select(patt), function(n) {
             ed.dom.split(ed.dom.getParent(n, "h1,h2,h3,h4,h5,h6,p"), n);
         }), ed.dom.setOuterHTML(ed.dom.select("br._mce_marker")[0], tableHtml)) : ed.execCommand("mceInsertContent", !1, tableHtml);
     }
@@ -467,7 +467,7 @@
         Xhosa: "xh",
         Yiddish: "ji",
         Zulu: "zu"
-    }, each$2 = (ibis.DOM, ibis.each);
+    }, each$3 = (ibis.DOM, ibis.each);
     function createIdCtrl(cm, prefix, ed, value) {
         return cm.createTextBox(prefix + "_id", {
             label: ed.getLang("table.id", "ID"),
@@ -489,7 +489,7 @@
             name: "lang",
             filter: !0
         });
-        return ctrl.add("--", ""), each$2(languageValues, function(value, name) {
+        return ctrl.add("--", ""), each$3(languageValues, function(value, name) {
             ctrl.add(name, value);
         }), ctrl;
     }
@@ -499,7 +499,7 @@
             onselect: function() {},
             name: "dir"
         });
-        return ctrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), each$2([ "ltr", "rtl" ], function(value) {
+        return ctrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), each$3([ "ltr", "rtl" ], function(value) {
             ctrl.add(ed.getLang("attributes.label_dir_" + value, value), value);
         }), ctrl;
     }
@@ -517,7 +517,7 @@
             name: "align",
             onselect: function() {}
         });
-        return ctrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), each$2([ "left", "center", "right" ], function(value) {
+        return ctrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), each$3([ "left", "center", "right" ], function(value) {
             ctrl.add(ed.getLang("table.align_" + value, value.charAt(0).toUpperCase() + value.slice(1)), value);
         }), ctrl;
     }
@@ -536,12 +536,12 @@
         });
         return ctrl;
     }
-    function createBorderCtrl(cm, prefix, ed, value) {
+    function createBorderCtrl(cm, prefix, ed) {
         return cm.createBorderBox(prefix + "_border", {
             label: ed.getLang("table.border", "Border"),
             name: "border",
             class: "mceBorderBox",
-            value: value || ""
+            value: ""
         });
     }
     function createBackgroundImageCtrl(cm, prefix, ed) {
@@ -568,10 +568,426 @@
         });
         return ctrl;
     }
-    var DOM$1 = ibis.DOM, Event$1 = ibis.dom.Event, each$1 = ibis.each, extend = ibis.extend;
+    var DOM$1 = ibis.DOM, Event$1 = ibis.dom.Event, each$2 = ibis.each, extend = ibis.extend;
+    var each$1 = ibis.each, VK$1 = ibis.VK;
+    function map(items, fn) {
+        for (var out = [], i = 0; i < items.length; i++) out.push(fn(items[i], i));
+        return out;
+    }
+    function ResizeBars(editor) {
+        var hoverTable, delayDrop, dragging, blockerElement, dragBar, lastX, lastY, dragHandler, RESIZE_BAR_CLASS = "mce-resize-bar", RESIZE_BAR_ROW_CLASS = "mce-resize-bar-row", RESIZE_BAR_ROW_CURSOR_STYLE = "row-resize", RESIZE_BAR_ROW_DATA_ATTRIBUTE = "data-row", RESIZE_BAR_ROW_DATA_INITIAL_TOP_ATTRIBUTE = "data-initial-top", RESIZE_BAR_COL_CLASS = "mce-resize-bar-col", RESIZE_BAR_COL_CURSOR_STYLE = "col-resize", RESIZE_BAR_COL_DATA_ATTRIBUTE = "data-col", RESIZE_BAR_COL_DATA_INITIAL_LEFT_ATTRIBUTE = "data-initial-left", RESIZE_BAR_THICKNESS = 4, RESIZE_MINIMUM_WIDTH = 10, RESIZE_MINIMUM_HEIGHT = 10, RESIZE_BAR_DRAGGING_CLASS = "mce-resize-bar-dragging", percentageBasedSizeRegex = /(\d+(\.\d+)?%)/, pixelBasedSizeRegex = /px|em/;
+        function formatSize(value, unit) {
+            return (value = "%" === unit ? Math.round(100 * value) / 100 : Math.round(value)) + unit;
+        }
+        function getTopEdge(index, row) {
+            return {
+                index: index,
+                y: editor.dom.getPos(row).y
+            };
+        }
+        function getBottomEdge(index, row) {
+            return {
+                index: index,
+                y: editor.dom.getPos(row).y + row.offsetHeight
+            };
+        }
+        function getLeftEdge(index, cell) {
+            return {
+                index: index,
+                x: editor.dom.getPos(cell).x
+            };
+        }
+        function getRightEdge(index, cell) {
+            return {
+                index: index,
+                x: editor.dom.getPos(cell).x + cell.offsetWidth
+            };
+        }
+        function isRtl() {
+            return "rtl" === editor.getBody().dir;
+        }
+        function getBody() {
+            return editor.getBody();
+        }
+        function getInnerEdge(index, cell) {
+            return (isRtl() ? getRightEdge : getLeftEdge)(index, cell);
+        }
+        function getOuterEdge(index, cell) {
+            return (isRtl() ? getLeftEdge : getRightEdge)(index, cell);
+        }
+        function getComputedStyleSize(element, property) {
+            return parseInt(editor.dom.getStyle(element, property, !0), 10);
+        }
+        function findPositions(getInner, getOuter, thingsToMeasure) {
+            for (var positions = [], i = 1; i < thingsToMeasure.length; i++) positions.push(getInner(i - 1, thingsToMeasure[i].element));
+            return positions.push(getOuter(thingsToMeasure.length - 1, thingsToMeasure[thingsToMeasure.length - 1].element)), 
+            positions;
+        }
+        function clearBars() {
+            each$1(editor.dom.select("." + RESIZE_BAR_CLASS, getBody()), function(bar) {
+                editor.dom.remove(bar);
+            });
+        }
+        function refreshBars(table) {
+            clearBars(), drawBars(table);
+        }
+        function generateBar(classToAdd, cursor, left, top, height, width, indexAttr, index) {
+            classToAdd = {
+                "data-mce-bogus": "all",
+                class: RESIZE_BAR_CLASS + " " + classToAdd,
+                unselectable: "on",
+                "data-mce-resize": "false",
+                style: "cursor: " + cursor + "; margin: 0; padding: 0; position: absolute; left: " + left + "px; top: " + top + "px; height: " + height + "px; width: " + width + "px; "
+            };
+            return classToAdd[indexAttr] = index, classToAdd;
+        }
+        function getSpan(cell, name) {
+            return cell.hasAttribute(name) && parseInt(cell.getAttribute(name), 10) || 1;
+        }
+        function getTableDetails(table) {
+            return map(table.rows, function(row) {
+                return {
+                    element: row,
+                    cells: map(row.cells, function(cell) {
+                        return {
+                            element: cell,
+                            rowspan: getSpan(cell, "rowspan"),
+                            colspan: getSpan(cell, "colspan")
+                        };
+                    })
+                };
+            });
+        }
+        function getTableGrid(tableDetails) {
+            var access = {}, rows = [], maxRows = 0, maxCols = 0;
+            return each$1(tableDetails, function(row, rowIndex) {
+                var currentRow = [];
+                each$1(row.cells, function(cell) {
+                    for (var start = 0; void 0 !== access[rowIndex + "," + start]; ) start++;
+                    for (var current = {
+                        element: cell.element,
+                        colspan: cell.colspan,
+                        rowspan: cell.rowspan,
+                        rowIndex: rowIndex,
+                        colIndex: start
+                    }, i = 0; i < cell.colspan; i++) for (var j = 0; j < cell.rowspan; j++) {
+                        var cr = rowIndex + j, cc = start + i;
+                        access[cr + "," + cc] = current, maxRows = Math.max(maxRows, cr + 1), 
+                        maxCols = Math.max(maxCols, cc + 1);
+                    }
+                    currentRow.push(current);
+                }), rows.push({
+                    element: row.element,
+                    cells: currentRow
+                });
+            }), {
+                grid: {
+                    maxRows: maxRows,
+                    maxCols: maxCols
+                },
+                getAt: function(rowIndex, colIndex) {
+                    return access[rowIndex + "," + colIndex];
+                },
+                getAllCells: function() {
+                    var allCells = [];
+                    return each$1(rows, function(row) {
+                        allCells = allCells.concat(row.cells);
+                    }), allCells;
+                },
+                getAllRows: function() {
+                    return rows;
+                }
+            };
+        }
+        function range(start, end) {
+            for (var r = [], i = start; i < end; i++) r.push(i);
+            return r;
+        }
+        function decide(getBlock, isSingle, getFallback) {
+            for (var singleInBlock, inBlock = getBlock(), i = 0; i < inBlock.length; i++) isSingle(inBlock[i]) && (singleInBlock = inBlock[i]);
+            return singleInBlock || getFallback();
+        }
+        function getColumnBlocks(tableGrid) {
+            var rows = range(0, tableGrid.grid.maxRows);
+            return map(range(0, tableGrid.grid.maxCols), function(col) {
+                return decide(function() {
+                    for (var details = [], i = 0; i < rows.length; i++) {
+                        var detail = tableGrid.getAt(i, col);
+                        detail && detail.colIndex === col && details.push(detail);
+                    }
+                    return details;
+                }, function(detail) {
+                    return 1 === detail.colspan;
+                }, function() {
+                    for (var i = 0; i < rows.length; i++) {
+                        var item = tableGrid.getAt(i, col);
+                        if (item) return item;
+                    }
+                    return null;
+                });
+            });
+        }
+        function getRowBlocks(tableGrid) {
+            var cols = range(0, tableGrid.grid.maxCols);
+            return map(range(0, tableGrid.grid.maxRows), function(row) {
+                return decide(function() {
+                    for (var details = [], i = 0; i < cols.length; i++) {
+                        var detail = tableGrid.getAt(row, i);
+                        detail && detail.rowIndex === row && details.push(detail);
+                    }
+                    return details;
+                }, function(detail) {
+                    return 1 === detail.rowspan;
+                }, function() {
+                    return tableGrid.getAt(row, 0);
+                });
+            });
+        }
+        function drawBars(table) {
+            var tableGrid = getTableGrid(getTableDetails(table)), rows = getRowBlocks(tableGrid), tableGrid = getColumnBlocks(tableGrid), tablePosition = editor.dom.getPos(table), rows = 0 < rows.length ? findPositions(getTopEdge, getBottomEdge, rows) : [], tableGrid = 0 < tableGrid.length ? findPositions(getInnerEdge, getOuterEdge, tableGrid) : [];
+            !function(rowPositions, tableWidth, tablePosition) {
+                each$1(rowPositions, function(rowPosition) {
+                    editor.dom.add(getBody(), "div", generateBar(RESIZE_BAR_ROW_CLASS, RESIZE_BAR_ROW_CURSOR_STYLE, tablePosition.x, rowPosition.y - RESIZE_BAR_THICKNESS / 2, RESIZE_BAR_THICKNESS, tableWidth, RESIZE_BAR_ROW_DATA_ATTRIBUTE, rowPosition.index));
+                });
+            }(rows, table.offsetWidth, tablePosition), function(cellPositions, tableHeight, tablePosition) {
+                each$1(cellPositions, function(cellPosition) {
+                    editor.dom.add(getBody(), "div", generateBar(RESIZE_BAR_COL_CLASS, RESIZE_BAR_COL_CURSOR_STYLE, cellPosition.x - RESIZE_BAR_THICKNESS / 2, tablePosition.y, tableHeight, RESIZE_BAR_THICKNESS, RESIZE_BAR_COL_DATA_ATTRIBUTE, cellPosition.index));
+                });
+            }(tableGrid, table.offsetHeight, tablePosition);
+        }
+        function deduceSize(deducables, index) {
+            if (index < 0 || index >= deducables.length - 1) return "";
+            var current = deducables[index], next = deducables[index + 1];
+            if (current) current = {
+                value: current,
+                delta: 0
+            }; else for (var reversedUpToIndex = deducables.slice(0, index).reverse(), i = 0; i < reversedUpToIndex.length; i++) reversedUpToIndex[i] && (current = {
+                value: reversedUpToIndex[i],
+                delta: i + 1
+            });
+            if (next) next = {
+                value: next,
+                delta: 1
+            }; else {
+                var rest = deducables.slice(index + 1);
+                for (i = 0; i < rest.length; i++) rest[i] && (next = {
+                    value: rest[i],
+                    delta: i + 1
+                });
+            }
+            return current && next ? Math.abs(next.value - current.value) / (next.delta - current.delta) : "";
+        }
+        function getStyleOrAttrib(element, property) {
+            return editor.dom.getStyle(element, property) || editor.dom.getAttrib(element, property) || editor.dom.getStyle(element, property, !0);
+        }
+        function isPercentageBasedSize(size) {
+            return percentageBasedSizeRegex.test(size);
+        }
+        function getWidth(element, isPercentageBased, table) {
+            var widthString = getStyleOrAttrib(element, "width"), widthNumber = parseInt(widthString, 10);
+            return (isPercentageBased && !isPercentageBasedSize(widthString) || !isPercentageBased && !pixelBasedSizeRegex.test(widthString)) && (widthNumber = 0), 
+            !isNaN(widthNumber) && 0 < widthNumber ? widthNumber : isPercentageBased ? function(element, table) {
+                return getComputedStyleSize(element, "width") / getComputedStyleSize(table, "width") * 100;
+            }(element, table) : getComputedStyleSize(element, "width");
+        }
+        function getPixelHeights(tableGrid) {
+            var tableGrid = getRowBlocks(tableGrid), backups = map(tableGrid, function(row) {
+                return getTopEdge(row.rowIndex, row.element).y;
+            });
+            return map(tableGrid, function(row, i) {
+                var heightNumber, row = 1 < getSpan(row.element, "rowspan") ? deduceSize(backups, i) : (i = row.element, 
+                row = getStyleOrAttrib(i, "height"), heightNumber = parseInt(row, 10), 
+                isPercentageBasedSize(row) && (heightNumber = 0), !isNaN(heightNumber) && 0 < heightNumber ? heightNumber : getComputedStyleSize(i, "height"));
+                return row || RESIZE_MINIMUM_HEIGHT;
+            });
+        }
+        function determineDeltas(sizes, column, step, min, isPercentageBased) {
+            var next, newNext, startZeros, endZeros, result = sizes.slice(0);
+            function generateZeros(array) {
+                return map(array, function() {
+                    return 0;
+                });
+            }
+            return 0 === sizes.length ? [] : 1 === sizes.length ? isPercentageBased ? [ 100 - result[0] ] : [ Math.max(min, result[0] + step) - result[0] ] : 0 <= column && column < sizes.length - 1 ? (next = (isPercentageBased = column) + 1, 
+            startZeros = generateZeros(result.slice(0, isPercentageBased)), endZeros = generateZeros(result.slice(next + 1)), 
+            (0 <= step ? (newNext = Math.max(min, result[next] - step), startZeros.concat([ step, newNext - result[next] ])) : (newNext = Math.max(min, result[isPercentageBased] + step), 
+            startZeros.concat([ newNext - result[isPercentageBased], result[isPercentageBased] - newNext ]))).concat(endZeros)) : column === sizes.length - 1 ? function(index) {
+                var startZeros = generateZeros(result.slice(0, index));
+                return 0 <= step ? startZeros.concat([ step ]) : startZeros.concat([ Math.max(min, result[index] + step) - result[index] ]);
+            }(column) : [];
+        }
+        function total(start, end, measures) {
+            for (var r = 0, i = start; i < end; i++) r += measures[i];
+            return r;
+        }
+        function transact(fn) {
+            editor.undoManager.beforeChange(), editor.undoManager.add(), fn(), editor.undoManager.add();
+        }
+        function adjustWidth(table, delta, index) {
+            var tableGrid = getTableGrid(getTableDetails(table)), isLastColumn = index >= tableGrid.grid.maxCols - 1, percentageBased = isPercentageBasedSize(editor.dom.getAttrib(table, "width")) || isPercentageBasedSize(table.style.width), widths = function(tableGrid, isPercentageBased, table) {
+                var backups = map(tableGrid = getColumnBlocks(tableGrid), function(col) {
+                    return getInnerEdge(col.colIndex, col.element).x;
+                });
+                return map(tableGrid, function(col, i) {
+                    i = 1 < getSpan(col.element, "colspan") ? deduceSize(backups, i) : getWidth(col.element, isPercentageBased, table);
+                    return i || RESIZE_MINIMUM_WIDTH;
+                });
+            }(tableGrid, percentageBased, table), step = percentageBased ? function(table, delta) {
+                return delta / getComputedStyleSize(table, "width") * 100;
+            }(table, delta) : delta, newSizes = function(tableGrid, widths) {
+                return map(tableGrid.getAllCells(), function(cell) {
+                    return {
+                        element: cell.element,
+                        width: total(cell.colIndex, cell.colIndex + cell.colspan, widths),
+                        colspan: cell.colspan
+                    };
+                });
+            }(tableGrid, map(determineDeltas(widths, index, step, RESIZE_MINIMUM_WIDTH, percentageBased), function(value, i) {
+                return value + widths[i];
+            })), unit = percentageBased ? "%" : "px", newTableWidth = percentageBased ? function(table) {
+                return getComputedStyleSize(table, "width") / getComputedStyleSize(table.parentNode, "width") * 100;
+            }(table) + (isLastColumn ? function(table, delta) {
+                return delta / getComputedStyleSize(table.parentNode, "width") * 100;
+            }(table, delta) : 0) : getComputedStyleSize(table, "width") + (isLastColumn ? delta : 0);
+            transact(function() {
+                each$1(newSizes, function(cell) {
+                    editor.dom.setStyle(cell.element, "width", formatSize(cell.width, unit)), 
+                    editor.dom.setAttrib(cell.element, "width", null);
+                }), !isLastColumn && percentageBased || (editor.dom.setStyle(table, "width", formatSize(newTableWidth, unit)), 
+                editor.dom.setAttrib(table, "width", null));
+            });
+        }
+        function adjustHeight(table, delta, index) {
+            var table = getTableGrid(getTableDetails(table)), newHeights = map(getPixelHeights(table), function(height, i) {
+                return i === index ? Math.max(RESIZE_MINIMUM_HEIGHT, height + delta) : height;
+            }), newCellSizes = function(tableGrid, heights) {
+                return map(tableGrid.getAllCells(), function(cell) {
+                    return {
+                        element: cell.element,
+                        height: total(cell.rowIndex, cell.rowIndex + cell.rowspan, heights),
+                        rowspan: cell.rowspan
+                    };
+                });
+            }(table, newHeights), newRowSizes = function(tableGrid, heights) {
+                return map(tableGrid.getAllRows(), function(row, i) {
+                    return {
+                        element: row.element,
+                        height: heights[i]
+                    };
+                });
+            }(table, newHeights);
+            transact(function() {
+                each$1(newRowSizes, function(row) {
+                    editor.dom.setStyle(row.element, "height", formatSize(row.height, "px")), 
+                    editor.dom.setAttrib(row.element, "height", null);
+                }), each$1(newCellSizes, function(cell) {
+                    editor.dom.setStyle(cell.element, "height", formatSize(cell.height, "px")), 
+                    editor.dom.setAttrib(cell.element, "height", null);
+                });
+            });
+        }
+        function cancelDelayedDropEvent() {
+            clearTimeout(delayDrop);
+        }
+        function onBlockerMouseUp() {
+            drop();
+        }
+        function onBlockerMouseMove(e) {
+            cancelDelayedDropEvent(), dragging && dragHandler && dragHandler(e);
+        }
+        function onBlockerMouseOut() {
+            delayDrop = setTimeout(drop, 200);
+        }
+        function drop() {
+            var index, newLeft, initialLeft, newTop;
+            cancelDelayedDropEvent(), blockerElement && editor.dom.remove(blockerElement), 
+            dragging && (editor.dom.removeClass(dragBar, RESIZE_BAR_DRAGGING_CLASS), 
+            dragging = !1, isCol(dragBar) ? (initialLeft = parseInt(editor.dom.getAttrib(dragBar, RESIZE_BAR_COL_DATA_INITIAL_LEFT_ATTRIBUTE), 10), 
+            newLeft = editor.dom.getPos(dragBar).x, index = parseInt(editor.dom.getAttrib(dragBar, RESIZE_BAR_COL_DATA_ATTRIBUTE), 10), 
+            newLeft = Math.round(isRtl() ? initialLeft - newLeft : newLeft - initialLeft), 
+            1 <= Math.abs(newLeft) && adjustWidth(hoverTable, newLeft, index)) : isRow(dragBar) && (initialLeft = parseInt(editor.dom.getAttrib(dragBar, RESIZE_BAR_ROW_DATA_INITIAL_TOP_ATTRIBUTE), 10), 
+            newTop = editor.dom.getPos(dragBar).y, index = parseInt(editor.dom.getAttrib(dragBar, RESIZE_BAR_ROW_DATA_ATTRIBUTE), 10), 
+            newLeft = Math.round(newTop - initialLeft), 1 <= Math.abs(newLeft)) && adjustHeight(hoverTable, newLeft, index), 
+            refreshBars(hoverTable), editor.nodeChanged());
+        }
+        function setupBaseDrag(bar, handler) {
+            var blocker;
+            blockerElement || ((blocker = editor.getDoc().createElement("div")).setAttribute("style", "margin: 0; padding: 0; position: fixed; left: 0px; top: 0px; height: 100%; width: 100%; z-index: 10001;"), 
+            blocker.setAttribute("data-mce-bogus", "all"), blockerElement = blocker, 
+            editor.dom.bind(blockerElement, "mouseup", onBlockerMouseUp), editor.dom.bind(blockerElement, "mousemove", onBlockerMouseMove), 
+            editor.dom.bind(blockerElement, "mouseout", onBlockerMouseOut)), dragging = !0, 
+            dragHandler = handler, dragBar = bar, editor.dom.addClass(bar, RESIZE_BAR_DRAGGING_CLASS), 
+            getBody().appendChild(blockerElement);
+        }
+        function isCol(target) {
+            return editor.dom.hasClass(target, RESIZE_BAR_COL_CLASS);
+        }
+        function isRow(target) {
+            return editor.dom.hasClass(target, RESIZE_BAR_ROW_CLASS);
+        }
+        function colDragHandler(e) {
+            lastX = void 0 !== lastX ? lastX : e.clientX;
+            var deltaX = e.clientX - lastX;
+            lastX = e.clientX, editor.dom.setStyle(dragBar, "left", editor.dom.getPos(dragBar).x + deltaX + "px");
+        }
+        function rowDragHandler(e) {
+            lastY = void 0 !== lastY ? lastY : e.clientY;
+            var deltaY = e.clientY - lastY;
+            lastY = e.clientY, editor.dom.setStyle(dragBar, "top", editor.dom.getPos(dragBar).y + deltaY + "px");
+        }
+        function mouseDownHandler(e) {
+            var target = e.target, body = getBody();
+            hoverTable && (body.contains(hoverTable) || hoverTable === body) && (isCol(target) ? (e.preventDefault(), 
+            editor.dom.setAttrib(target, RESIZE_BAR_COL_DATA_INITIAL_LEFT_ATTRIBUTE, editor.dom.getPos(target).x), 
+            lastX = void 0, setupBaseDrag(target, colDragHandler)) : isRow(target) ? (e.preventDefault(), 
+            editor.dom.setAttrib(target, RESIZE_BAR_ROW_DATA_INITIAL_TOP_ATTRIBUTE, editor.dom.getPos(target).y), 
+            lastY = void 0, setupBaseDrag(target, rowDragHandler)) : clearBars());
+        }
+        function mouseOverHandler(e) {
+            dragging || (e = editor.dom.getParent(e.target, "table")) && getBody().contains(e) && "false" !== e.getAttribute("contenteditable") && !editor.dom.getParent(e, '[contenteditable="false"]', getBody()) && refreshBars(hoverTable = e);
+        }
+        function onObjectResized(ed, table) {
+            var newCellSizes;
+            table && "TABLE" === table.nodeName && (newCellSizes = [], each$1(table.rows, function(row) {
+                each$1(row.cells, function(cell) {
+                    newCellSizes.push({
+                        cell: cell,
+                        width: parseFloat(editor.dom.getStyle(cell, "width", !0))
+                    });
+                });
+            }), each$1(newCellSizes, function(item) {
+                isNaN(item.width) || (editor.dom.setStyle(item.cell, "width", formatSize(item.width, "px")), 
+                editor.dom.setAttrib(item.cell, "width", null));
+            }));
+        }
+        return editor.onInit.add(function() {
+            editor.dom.bind(getBody(), "mousedown", mouseDownHandler), editor.dom.bind(getBody(), "mouseover", mouseOverHandler), 
+            editor.onObjectResized && editor.onObjectResized.add(onObjectResized);
+        }), editor.onKeyDown.add(function(ed, e) {
+            switch (e.keyCode) {
+              case VK$1.LEFT:
+              case VK$1.RIGHT:
+              case VK$1.UP:
+              case VK$1.DOWN:
+                clearBars();
+            }
+        }), editor.onRemove.add(function() {
+            cancelDelayedDropEvent(), clearBars();
+            var body = getBody();
+            body && (editor.dom.unbind(body, "mousedown", mouseDownHandler), editor.dom.unbind(body, "mouseover", mouseOverHandler));
+        }), {
+            adjustWidth: adjustWidth,
+            adjustHeight: adjustHeight,
+            clearBars: clearBars,
+            drawBars: drawBars,
+            isDragging: function() {
+                return !!dragging;
+            }
+        };
+    }
     var DOM = ibis.DOM, Event = ibis.dom.Event, each = ibis.each, VK = ibis.VK, TreeWalker = ibis.dom.TreeWalker, Delay = ibis.util.Delay;
     ibis.PluginManager.add("table", function(ed, url) {
-        var winMan, clipboardRows, hasCellSelection = !0;
+        var winMan, clipboardRows, resizeBars, hasCellSelection = !0;
         function createTableGrid(node) {
             var selection = ed.selection, node = ed.dom.getParent(node || selection.getNode(), "table");
             if (node) return new TableGrid(node, ed.dom, selection, ed.settings);
@@ -580,6 +996,7 @@
             ed.getBody().style.webkitUserSelect = "", (force || hasCellSelection) && (ed.dom.removeClass(ed.dom.select("td.mceSelected,th.mceSelected"), "mceSelected"), 
             hasCellSelection = !1);
         }
+        !1 !== ed.settings.object_resizing && !1 !== ed.settings.table_resize_bars && (resizeBars = ResizeBars(ed)), 
         ed.addButton("table", "table.desc", "mceInsertTable", !0), ed.getParam("table_buttons", 1) && each([ [ "table", "table.desc", "mceInsertTable", !0 ], [ "delete_table", "table.del", "mceTableDelete" ], [ "delete_col", "table.delete_col_desc", "mceTableDeleteCol" ], [ "delete_row", "table.delete_row_desc", "mceTableDeleteRow" ], [ "col_after", "table.col_after_desc", "mceTableInsertColAfter" ], [ "col_before", "table.col_before_desc", "mceTableInsertColBefore" ], [ "row_after", "table.row_after_desc", "mceTableInsertRowAfter" ], [ "row_before", "table.row_before_desc", "mceTableInsertRowBefore" ], [ "row_props", "table.row_desc", "mceTableRowProps", !0 ], [ "cell_props", "table.cell_desc", "mceTableCellProps", !0 ], [ "split_cells", "table.split_cells_desc", "mceTableSplitCells", !0 ], [ "merge_cells", "table.merge_cells_desc", "mceTableMergeCells", !0 ] ], function(c) {
             ed.addButton(c[0], {
                 title: c[1],
@@ -705,14 +1122,14 @@
                     onselect: function(v) {},
                     name: "frame"
                 }), rulesCtrl = (frameCtrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), 
-                each$1([ "void", "above", "below", "hsides", "vsides", "box", "border" ], function(value) {
+                each$2([ "void", "above", "below", "hsides", "vsides", "box", "border" ], function(value) {
                     frameCtrl.add(ed.getLang("table.frame_" + value, value), value);
                 }), cm.createListBox("table_rules", {
                     label: ed.getLang("table.rules", "Rules"),
                     onselect: function(v) {},
                     name: "rules"
                 })), backgroundImageCtrl = (rulesCtrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), 
-                each$1([ "none", "groups", "rows", "cols", "all" ], function(value) {
+                each$2([ "none", "groups", "rows", "cols", "all" ], function(value) {
                     rulesCtrl.add(ed.getLang("table.rules_" + value, value), value);
                 }), createBackgroundImageCtrl(cm, "table", ed)), backgroundColorCtrl = createBackgroundColorCtrl(cm, "table", ed, ed.getParam("table_default_background_color", "")), borderCtrl = createBorderCtrl(cm, "table", ed), tabs = (advancedForm.add(cellspacingCtrl), 
                 advancedForm.add(summaryCtrl), advancedForm.add(styleCtrl), advancedForm.add(langListCtrl), 
@@ -749,7 +1166,7 @@
                                     return "" !== cls.trim();
                                 })), backgroundColor = styles["background-color"] || "", backgroundImage = styles["background-image"] || "", border = styles.border || "", backgroundImage = backgroundImage.replace(/^url\(["']?/, "").replace(/["']?\)$/, ""), marginLeft = styles["margin-left"] || "", marginRight = styles["margin-right"] || "", align = "";
                                 "auto" === marginLeft && "auto" === marginRight ? align = "center" : "auto" === marginLeft ? align = "right" : "auto" === marginRight && (align = "left"), 
-                                each$1([ "background-color", "background-image", "width", "height", "border", "margin-left", "margin-right" ], function(key) {
+                                each$2([ "background-color", "background-image", "width", "height", "border", "margin-left", "margin-right" ], function(key) {
                                     delete styles[key];
                                 }), styles = ed.dom.serializeStyle(styles), extend(data, {
                                     cellspacing: elm.cellSpacing || "",
@@ -830,7 +1247,7 @@
                 }, {
                     title: ed.getLang("table.tfoot", "Footer"),
                     value: "tfoot"
-                } ], items = (each$1(items, function(item) {
+                } ], items = (each$2(items, function(item) {
                     rowtypeCtrl.add(item.title, item.value);
                 }), form.add(rowtypeCtrl), cm.createTextBox("table_row_height", {
                     label: ed.getLang("table.height", "Height"),
@@ -842,7 +1259,7 @@
                     name: "action",
                     onselect: function() {},
                     value: "current"
-                })), items = (each$1([ {
+                })), items = (each$2([ {
                     title: ed.getLang("table.action_current_row", "Update Current Row"),
                     value: "current"
                 }, {
@@ -880,7 +1297,7 @@
                             var classes = (classes = ed.dom.getAttrib(elm, "class")).replace(/mce-[\w\-]+/g, "").replace(/\s+/g, " ").trim().split(" ").filter(function(cls) {
                                 return "" !== cls.trim();
                             }), styles = ed.dom.parseStyle(ed.dom.getAttrib(elm, "style")), backgroundColor = styles["background-color"] || "", align = styles["text-align"] || "", border = styles.border || "";
-                            each$1([ "height", "text-align", "background-color", "border" ], function(key) {
+                            each$2([ "height", "text-align", "background-color", "border" ], function(key) {
                                 delete styles[key];
                             }), tabs.update({
                                 rowtype: rowtype,
@@ -933,7 +1350,7 @@
                 }, {
                     title: ed.getLang("table.td", "Data"),
                     value: "td"
-                } ], items = (each$1(items, function(item) {
+                } ], items = (each$2(items, function(item) {
                     celltypeCtrl.add(item.title, item.value);
                 }), form.add(celltypeCtrl), cm.createTextBox("table_cell_width", {
                     label: ed.getLang("table.width", "Width"),
@@ -948,7 +1365,7 @@
                     name: "valign",
                     onselect: function() {}
                 })), scopeCtrl = (valignCtrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), 
-                each$1([ "top", "middle", "bottom" ], function(value) {
+                each$2([ "top", "middle", "bottom" ], function(value) {
                     var label = "middle" === value ? "Center" : value.charAt(0).toUpperCase() + value.slice(1);
                     valignCtrl.add(ed.getLang("table.valign_" + value, label), value);
                 }), form.add(valignCtrl), cm.createListBox("table_cell_scope", {
@@ -956,7 +1373,7 @@
                     name: "scope",
                     onselect: function() {}
                 })), actionCtrl = (scopeCtrl.add(ed.getLang("common.not_set", "-- Not set --"), ""), 
-                each$1([ {
+                each$2([ {
                     title: ed.getLang("table.scope_col", "Column"),
                     value: "col"
                 }, {
@@ -975,7 +1392,7 @@
                     name: "action",
                     onselect: function() {},
                     value: "current"
-                })), items = (each$1([ {
+                })), items = (each$2([ {
                     title: ed.getLang("table.action_current_cell", "Update Current Cell"),
                     value: "current"
                 }, {
@@ -1010,7 +1427,7 @@
                             width.replace("px", "")), height = height.replace("px", ""), classes = (classes = ed.dom.getAttrib(elm, "class")).replace(/mce-[\w\-]+/g, "").replace(/\s+/g, " ").trim().split(" ").filter(function(cls) {
                                 return "" !== cls.trim();
                             }), backgroundColor = styles["background-color"] || "", backgroundImage = (styles["background-image"] || "").replace(/^url\(["']?/, "").replace(/["']?\)$/, ""), border = styles.border || "";
-                            each$1([ "width", "height", "text-align", "vertical-align", "background-color", "background-image", "border" ], function(key) {
+                            each$2([ "width", "height", "text-align", "vertical-align", "background-color", "background-image", "border" ], function(key) {
                                 delete styles[key];
                             }), tabs.update({
                                 celltype: celltype,
@@ -1231,19 +1648,6 @@
                     rng.setEndBefore(table), ed.selection.setRng(rng), e.preventDefault());
                 });
             }
-            function fixTableCaretPos() {
-                ed.dom.bind("KeyDown SetContent VisualAid", function() {
-                    for (var last = ed.getBody().lastChild; last; last = last.previousSibling) if (3 == last.nodeType) {
-                        if (0 < last.nodeValue.length) break;
-                    } else if (1 == last.nodeType && ("BR" == last.tagName || !last.getAttribute("data-mce-bogus"))) break;
-                    last && "TABLE" == last.nodeName && (ed.settings.forced_root_block ? ed.dom.add(ed.getBody(), ed.settings.forced_root_block, ed.settings.forced_root_block_attrs, '<br data-mce-bogus="1" />') : ed.dom.add(ed.getBody(), "br", {
-                        "data-mce-bogus": "1"
-                    }));
-                }), ed.onPreProcess.add(function(ed, o) {
-                    o = o.node.lastChild;
-                    o && ("BR" == o.nodeName || 1 == o.childNodes.length && ("BR" == o.firstChild.nodeName || "\xa0" == o.firstChild.nodeValue)) && o.previousSibling && "TABLE" == o.previousSibling.nodeName && ed.dom.remove(o);
-                });
-            }
             function fixTableCellSelection() {
                 function fixSelection() {
                     var rng = ed.selection.getRng(), n = ed.selection.getNode(), currentCell = ed.dom.getParent(rng.startContainer, "TD,TH");
@@ -1273,16 +1677,11 @@
                     cell.hasChildNodes() || (cell.innerHTML = '<br data-mce-bogus="1" />');
                 }(cell);
             }
-            function restoreCaretPlaceholder(node, insertCaret) {
-                var rng = ed.selection.getRng(), caretNode = node.ownerDocument.createTextNode("\xa0");
-                rng.startOffset ? node.insertBefore(caretNode, node.firstChild) : node.appendChild(caretNode), 
-                insertCaret && (ed.selection.select(caretNode, !0), ed.selection.collapse(!0));
-            }
-            function getSingleChr(node) {
-                return node = getSingleChildNode(node), isTextNode(node) && 1 === node.data.length ? node.data : null;
-            }
             function isEmptyNode(node) {
-                return ed.dom.isEmpty(node) || "\xa0" === getSingleChr(node);
+                return ed.dom.isEmpty(node) || "\xa0" === function(node) {
+                    node = getSingleChildNode(node);
+                    return isTextNode(node) && 1 === node.data.length ? node.data : null;
+                }(node);
             }
             winMan = ed.windowManager, "html4" === ed.settings.schema && ibis.each("left,center,right,full".split(","), function(name) {
                 var fmts = ed.formatter.get("align" + name);
@@ -1313,24 +1712,20 @@
                 (function(e) {
                     return (e.keyCode == VK.DELETE || e.keyCode == VK.BACKSPACE) && !e.isDefaultPrevented();
                 })(e) && (container = ed.dom.getParent(ed.selection.getStart(), "caption"), 
-                node = container) && "CAPTION" == node.nodeName && "TABLE" == node.parentNode.nodeName && (ibis.isIE && (ed.selection.isCollapsed() ? function(node) {
-                    var childNode = getSingleChildNode(node), node = getSingleChr(node);
-                    return childNode && !isTextNode(childNode) || node && !("\xa0" === node);
-                }(container) && restoreCaretPlaceholder(container) : (ed.undoManager.add(), 
-                ed.execCommand("Delete"), isEmptyNode(container) && restoreCaretPlaceholder(container, !0), 
-                e.preventDefault())), isEmptyNode(container)) && e.preventDefault();
+                node = container) && "CAPTION" == node.nodeName && "TABLE" == node.parentNode.nodeName && isEmptyNode(container) && e.preventDefault();
             }), ed.onMouseDown.add(function(ed, e) {
                 2 != e.button && (cleanup(), startCell = dom.getParent(e.target, "td,th"), 
                 startTable = dom.getParent(startCell, "table"));
             }), dom.bind(ed.getDoc(), "mouseover", function(e) {
                 var currentCell, target = e.target;
-                if (target !== lastMouseOverTarget && (lastMouseOverTarget = target, 
+                if ((!resizeBars || !resizeBars.isDragging()) && target !== lastMouseOverTarget && (lastMouseOverTarget = target, 
                 startTable) && startCell && (currentCell = dom.getParent(target, "td,th"), 
                 isCellInTable(startTable, currentCell) || (currentCell = dom.getParent(startTable, "td,th")), 
                 startCell !== currentCell || hasCellSelection) && isCellInTable(startTable, currentCell)) {
                     e.preventDefault(), tableGrid || ((tableGrid = createTableGrid(startTable)).setStartCell(startCell), 
                     ed.getBody().style.webkitUserSelect = "none"), tableGrid.setEndCell(currentCell), 
-                    hasCellSelection = !0, target = ed.selection.getSel();
+                    hasCellSelection = !0, resizeBars && resizeBars.clearBars(), 
+                    target = ed.selection.getSel();
                     try {
                         target.removeAllRanges ? target.removeAllRanges() : target.empty();
                     } catch (ex) {}
@@ -1361,8 +1756,17 @@
                     ed.nodeChanged(), startCell = tableGrid = startTable = lastMouseOverTarget = null;
                 }
             }), ibis.isWebKit && (moveWebKitSelection(), fixTableCellSelection()), 
-            ibis.isGecko && (fixBeforeTableCaretBug(), fixTableCaretPos()), (9 < ibis.isIE || ibis.isIE12) && (fixBeforeTableCaretBug(), 
-            fixTableCaretPos()), ed && ed.plugins.contextmenu && ed.plugins.contextmenu.onContextMenu.add(function(th, m, e) {
+            ibis.isGecko && (fixBeforeTableCaretBug(), ed.dom.bind("KeyDown SetContent VisualAid", function() {
+                for (var last = ed.getBody().lastChild; last; last = last.previousSibling) if (3 == last.nodeType) {
+                    if (0 < last.nodeValue.length) break;
+                } else if (1 == last.nodeType && ("BR" == last.tagName || !last.getAttribute("data-mce-bogus"))) break;
+                last && "TABLE" == last.nodeName && (ed.settings.forced_root_block ? ed.dom.add(ed.getBody(), ed.settings.forced_root_block, ed.settings.forced_root_block_attrs, '<br data-mce-bogus="1" />') : ed.dom.add(ed.getBody(), "br", {
+                    "data-mce-bogus": "1"
+                }));
+            }), ed.onPreProcess.add(function(ed, o) {
+                o = o.node.lastChild;
+                o && ("BR" == o.nodeName || 1 == o.childNodes.length && ("BR" == o.firstChild.nodeName || "\xa0" == o.firstChild.nodeValue)) && o.previousSibling && "TABLE" == o.previousSibling.nodeName && ed.dom.remove(o);
+            })), ed && ed.plugins.contextmenu && ed.plugins.contextmenu.onContextMenu.add(function(th, m, e) {
                 ed.dom.getParent(e, "td") || ed.dom.getParent(e, "th") || ed.dom.select("td.mceSelected,th.mceSelected").length ? (m.add({
                     title: "table.desc",
                     icon: "table",
@@ -1488,7 +1892,8 @@
         }, function(func, name) {
             ed.addCommand(name, function() {
                 var grid = createTableGrid();
-                grid && (func(grid), ed.execCommand("mceRepaint"), cleanup());
+                grid && (resizeBars && resizeBars.clearBars(), func(grid), ed.execCommand("mceRepaint"), 
+                cleanup());
             });
         }), each({
             mceInsertTable: function(val) {

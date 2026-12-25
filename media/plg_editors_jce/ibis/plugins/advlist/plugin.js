@@ -1,4 +1,4 @@
-/* jce - 3.0.6 | 2026-11-18 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
+/* jce - 3.0.8 | 2026-12-14 | https://www.joomlacontenteditor.net | Source: https://github.com/widgetfactory/jce | Copyright (C) 2006 - 2026 Ryan Demmer. All rights reserved | GNU/GPL Version 2 or later - http://www.gnu.org/licenses/gpl-2.0.html */
 !function() {
     var each = ibis.each, DOM = ibis.DOM, Event = ibis.dom.Event;
     ibis.PluginManager.add("advlist", function(editor, url) {
@@ -112,18 +112,14 @@
                     applyListFormat();
                 }
             })).onRenderMenu.add(function(btn, menu) {
-                menu.onHideMenu.add(function() {
-                    self.bookmark && (editor.selection.moveToBookmark(self.bookmark), 
-                    self.bookmark = 0);
-                }), menu.onShowMenu.add(function() {
+                menu.onShowMenu.add(function() {
                     var fmtList, list = editor.dom.getParent(editor.selection.getNode(), "ol,ul");
                     (list || format) && (fmtList = self[name], each(menu.items, function(item) {
                         var state = !0;
                         item.setSelected(0), list && !item.isDisabled() && (each(fmtList, function(fmt) {
                             if (fmt.id == item.id && !hasFormat(list, fmt)) return state = !1;
                         }), state) && item.setSelected(1);
-                    }), list || menu.items[format.id].setSelected(1)), editor.focus(), 
-                    ibis.isIE && (self.bookmark = editor.selection.getBookmark(1));
+                    }), list || menu.items[format.id].setSelected(1)), editor.focus();
                 }), each(self[name], function(item) {
                     item.id = editor.dom.uniqueId();
                     var icon = item.styles.listStyleType.replace(/-/g, "_");
